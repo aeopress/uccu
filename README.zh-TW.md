@@ -1,10 +1,22 @@
+![uccu：適用於 Claude Code 的開源外掛套件](assets/cover.png)
+
 # uccu
+
+[![License: Apache-2.0-NC](https://img.shields.io/badge/License-Apache--2.0--NC-red.svg)](LICENSE)
+![Claude Code 2.1.358 verified](https://img.shields.io/badge/Claude%20Code-2.1.358%20verified-D97757.svg)
+![Node.js >= 20](https://img.shields.io/badge/Node.js-%E2%89%A520-339933.svg)
+![No binary patching](https://img.shields.io/badge/Binary%20Patch-None-2563EB.svg)
 
 [English](README.md) | 繁體中文 | [日本語](README.ja.md)
 
-**uccu**（諧音「you see see you」）是一套適用於 Claude Code 的外掛套件與跨平台啟動器。它透過 Claude Code 官方的 `--plugin-dir` 旗標、外掛 Hooks 介面與 Marketplace 格式運作，不改動 `claude` 執行檔。你可以用它精簡上下文、即時預覽思考摘要、管理子代理模型與 effort 層級，並依需求切換系統提示校準設定。
+**uccu** 是一套適用於 Claude Code 的外掛套件與跨平台啟動器，在不改動 `claude` 執行檔的前提下，讓日常使用更省 token、也更清楚它在做什麼：
 
-本套件已在原版 Claude Code `2.1.358` 通過實測。全部 11 個外掛均通過 `claude plugin validate --strict --json`，0 錯誤、0 警告，且 `breaksPromptCache: false`。
+- 等待回覆時終端機不再只剩轉圈圖示，直接即時顯示思考摘要。
+- 省下白白吃掉的 token，把平常少用的工具與冗長技能說明先收起來，真正需要時再自動載入。
+- 讓負責搜尋與探索的子代理沿用你的主模型與 effort 設定，不再自動降級。
+- 不修改原本的 `claude` 執行檔，也不改寫 `settings.json`，單次執行可隨時用一個環境變數停用所有 `uccu` 外掛。
+
+底層完全透過 Claude Code 官方的 `--plugin-dir` 旗標、外掛 Hooks 介面與 Marketplace 格式運作。本套件已在原版 Claude Code `2.1.358` 通過實測，全部 11 個外掛均通過 `claude plugin validate --strict --json`，0 錯誤、0 警告，且 `breaksPromptCache: false`。
 
 ## 快速開始
 

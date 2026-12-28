@@ -1,10 +1,22 @@
+![uccu: Claude Code 向けオープンソースプラグイン集](assets/cover.png)
+
 # uccu
+
+[![License: Apache-2.0-NC](https://img.shields.io/badge/License-Apache--2.0--NC-red.svg)](LICENSE)
+![Claude Code 2.1.358 verified](https://img.shields.io/badge/Claude%20Code-2.1.358%20verified-D97757.svg)
+![Node.js >= 20](https://img.shields.io/badge/Node.js-%E2%89%A520-339933.svg)
+![No binary patching](https://img.shields.io/badge/Binary%20Patch-None-2563EB.svg)
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | 日本語
 
-**uccu**（you see see you）は、実行ファイルにパッチを当てずに使える、Claude Code の公式プラグイン API を利用したプラグイン集とクロスプラットフォーム起動ツールです。`--plugin-dir`、Hooks API、Marketplace 形式を使い、コンテキスト消費の削減、思考要約のリアルタイム表示、サブエージェントのモデルや effort の制御、システムプロンプトの調整を行えます。
+**uccu** は、実行ファイルにパッチを当てずに Claude Code を軽く、見通しよく使うためのプラグイン集とクロスプラットフォーム起動ツールです。
 
-純正の Claude Code `2.1.358` で動作確認済みです。全 11 個のプラグインが `claude plugin validate --strict --json` による検証に合格しました。いずれもエラー 0 件、警告 0 件で、`breaksPromptCache: false` でした。
+- 応答を待つ間、スピナーだけでなく思考要約をターミナルにリアルタイムで表示します。
+- あまり使わないツールや長いスキル説明を必要になるまで読み込みから外し、無駄なトークン消費を抑えます。
+- 調査や検索を担うサブエージェントが自動で下位設定へ落ちないよう、メインのモデルや effort に揃えます。
+- `claude` 本体や `settings.json` を書き換えず、環境変数ひとつで 1 回だけ `uccu` のプラグインをすべて無効にできます。
+
+内部では Claude Code の `--plugin-dir`、Hooks API、Marketplace 形式だけを使用しています。純正の Claude Code `2.1.358` で動作確認済みで、全 11 個のプラグインが `claude plugin validate --strict --json` による検証に合格しました。いずれもエラー 0 件、警告 0 件で、`breaksPromptCache: false` でした。
 
 ## クイックスタート
 

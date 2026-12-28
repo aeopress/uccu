@@ -1,10 +1,22 @@
+![uccu: open-source plugin suite for Claude Code](assets/cover.png)
+
 # uccu
+
+[![License: Apache-2.0-NC](https://img.shields.io/badge/License-Apache--2.0--NC-red.svg)](LICENSE)
+![Claude Code 2.1.358 verified](https://img.shields.io/badge/Claude%20Code-2.1.358%20verified-D97757.svg)
+![Node.js >= 20](https://img.shields.io/badge/Node.js-%E2%89%A520-339933.svg)
+![No binary patching](https://img.shields.io/badge/Binary%20Patch-None-2563EB.svg)
 
 English | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-**uccu** ("you see see you") is a plugin suite and cross-platform launcher for Claude Code. It uses Claude Code's official `--plugin-dir` flag, plugin hooks API, and Marketplace format so you can trim context overhead, watch live thinking summaries, control subagent models and effort levels, and optionally calibrate verbose system prompts without modifying the `claude` binary.
+**uccu** is a plugin suite and cross-platform launcher that makes Claude Code lighter, easier to follow, and less interruptive without modifying the `claude` binary:
 
-Verified against stock Claude Code `2.1.358`. All 11 plugins pass `claude plugin validate --strict --json` with zero errors, zero warnings, and `breaksPromptCache: false`.
+- Watch live thinking summaries in your terminal while Claude works, instead of staring at a silent spinner.
+- Save tokens by hiding rarely used tools and bloated skill descriptions until Claude actually needs them.
+- Keep search and research subagents on your main model and effort level instead of letting them silently downgrade.
+- Leave the original `claude` executable and your `settings.json` untouched; turn every `uccu` plugin off for any run with one flag.
+
+Under the hood, `uccu` uses Claude Code's official `--plugin-dir` flag, plugin hooks API, and Marketplace format. Verified against stock Claude Code `2.1.358`: all 11 plugins pass `claude plugin validate --strict --json` with zero errors, zero warnings, and `breaksPromptCache: false`.
 
 ## Quick start
 
