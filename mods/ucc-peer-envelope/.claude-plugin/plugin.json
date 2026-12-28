@@ -1,0 +1,10 @@
+{
+  "name": "ucc-peer-envelope",
+  "version": "1.0.0",
+  "description": "Frame inbound peer deliveries and flagged subagent reports into compact verifiable provenance envelopes.",
+  "author": {
+    "name": "aeopress",
+    "url": "https://github.com/aeopress"
+  },
+  "license": "LicenseRef-Apache-2.0-NC"
+}

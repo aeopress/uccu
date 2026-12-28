@@ -1,0 +1,42 @@
+{
+  "name": "uccu",
+  "version": "0.1.0",
+  "description": "Zero-binary-patch official Claude Code plugin suite and cross-platform launcher (ucc, uccc, ucce, ucc-audit)",
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "ucc": "./bin/ucc.mjs",
+    "uccc": "./bin/uccc.mjs",
+    "ucce": "./bin/ucce.mjs",
+    "ucc-audit": "./bin/ucc-audit.mjs"
+  },
+  "scripts": {
+    "test": "node tests/mods-unit.test.mjs",
+    "verify": "node tests/verify-mods.mjs"
+  },
+  "files": [
+    ".claude-plugin/marketplace.json",
+    "bin/",
+    "lib/",
+    "mods/",
+    "plugins/",
+    "install.sh",
+    "LICENSE",
+    "README.md",
+    "README.zh-TW.md",
+    "README.ja.md",
+    "docs/"
+  ],
+  "author": "aeopress (https://github.com/aeopress)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aeopress/uccu.git"
+  },
+  "homepage": "https://github.com/aeopress/uccu#readme",
+  "bugs": {
+    "url": "https://github.com/aeopress/uccu/issues"
+  }
+}

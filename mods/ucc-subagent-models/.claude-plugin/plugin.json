@@ -1,0 +1,10 @@
+{
+  "name": "ucc-subagent-models",
+  "version": "1.0.0",
+  "description": "Control built-in subagent model routing (lock Explore to inherit main model, customize Plan/general-purpose) and dynamically sync subagent effort via turn.step.",
+  "author": {
+    "name": "aeopress",
+    "url": "https://github.com/aeopress"
+  },
+  "license": "LicenseRef-Apache-2.0-NC"
+}

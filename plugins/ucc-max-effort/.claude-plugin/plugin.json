@@ -1,0 +1,10 @@
+{
+  "name": "ucc-max-effort",
+  "version": "1.0.0",
+  "description": "Persist /effort max choices across Claude Code sessions without mutating settings.json.",
+  "author": {
+    "name": "aeopress",
+    "url": "https://github.com/aeopress"
+  },
+  "license": "LicenseRef-Apache-2.0-NC"
+}

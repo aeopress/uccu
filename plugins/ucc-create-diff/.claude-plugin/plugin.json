@@ -1,0 +1,10 @@
+{
+  "name": "ucc-create-diff",
+  "version": "1.0.0",
+  "description": "Render Write file-creation tool results with a native colored diff.",
+  "author": {
+    "name": "aeopress",
+    "url": "https://github.com/aeopress"
+  },
+  "license": "LicenseRef-Apache-2.0-NC"
+}

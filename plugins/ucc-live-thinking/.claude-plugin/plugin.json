@@ -1,0 +1,11 @@
+{
+  "name": "ucc-live-thinking",
+  "version": "1.0.0",
+  "description": "Stream in-flight thinking summaries live in an 8-line rolling preview above the terminal spinner.",
+  "author": {
+    "name": "aeopress",
+    "url": "https://github.com/aeopress"
+  },
+  "license": "LicenseRef-Apache-2.0-NC",
+  "types": "./types/index.d.ts"
+}

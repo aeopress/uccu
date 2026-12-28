@@ -1,0 +1,21 @@
+# Secrets and local environment overrides
+.env
+.env.*
+
+# Auto-generated Claude Code plugin SDK type declarations
+.claude-plugin/types/
+**/.claude-plugin/types/
+
+# Local runtime state and audit logs
+*.jsonl
+max-effort.json
+.local/
+
+# Dependencies, caches, and OS metadata
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+*.swo
+*~

@@ -1,0 +1,67 @@
+{
+  "name": "uccu",
+  "owner": {
+    "name": "aeopress",
+    "url": "https://github.com/aeopress"
+  },
+  "metadata": {
+    "description": "Zero-binary-patch official Claude Code plugin suite: prompt calibration (standard/full profiles), tool and skill context diet, subagent model/effort routing, zero-content audit profiling, and live thinking/diff TUI plugins."
+  },
+  "plugins": [
+    {
+      "name": "ucc-audit",
+      "source": "./mods/ucc-audit",
+      "description": "Opt-in zero-content metadata profiler for Claude Code: tracks post-transform prompt, skill, and tool sizes plus server modulation lengths without recording prompts, paths, or secrets."
+    },
+    {
+      "name": "ucc-prompt-lean",
+      "source": "./mods/ucc-prompt-lean",
+      "description": "Profile-aware system prompt calibration and skill-listing context diet for Claude Code without binary patching (standard efficiency profile by default; opt-in full calibration profile)."
+    },
+    {
+      "name": "ucc-tool-diet",
+      "source": "./mods/ucc-tool-diet",
+      "description": "Defer zero-call high-footprint built-in tools and claude-artifacts MCP schemas behind ToolSearch while keeping 100% on-demand loading."
+    },
+    {
+      "name": "ucc-subagent-models",
+      "source": "./mods/ucc-subagent-models",
+      "description": "Control built-in subagent model routing (lock Explore to inherit main model, customize Plan/general-purpose) and dynamically sync subagent effort via turn.step."
+    },
+    {
+      "name": "ucc-peer-envelope",
+      "source": "./mods/ucc-peer-envelope",
+      "description": "Frame inbound peer deliveries and flagged subagent reports into compact verifiable provenance envelopes."
+    },
+    {
+      "name": "ucc-live-thinking",
+      "source": "./plugins/ucc-live-thinking",
+      "description": "Stream in-flight thinking summaries live in an 8-line rolling preview above the terminal spinner."
+    },
+    {
+      "name": "ucc-thinking-inline",
+      "source": "./plugins/ucc-thinking-inline",
+      "description": "Expand finished thinking-only ToolGroup rows inline without pressing Ctrl+O."
+    },
+    {
+      "name": "ucc-tool-calls",
+      "source": "./plugins/ucc-tool-calls",
+      "description": "Expand collapsed Read and Search ToolGroup rows inline."
+    },
+    {
+      "name": "ucc-create-diff",
+      "source": "./plugins/ucc-create-diff",
+      "description": "Render Write file-creation tool results with a native colored diff."
+    },
+    {
+      "name": "ucc-subagent-prompt",
+      "source": "./plugins/ucc-subagent-prompt",
+      "description": "Show a concise Prompt preview under collapsed Agent tool calls."
+    },
+    {
+      "name": "ucc-max-effort",
+      "source": "./plugins/ucc-max-effort",
+      "description": "Persist /effort max choices across Claude Code sessions without mutating settings.json."
+    }
+  ]
+}

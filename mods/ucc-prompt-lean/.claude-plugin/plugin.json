@@ -1,0 +1,10 @@
+{
+  "name": "ucc-prompt-lean",
+  "version": "1.0.0",
+  "description": "Profile-aware system prompt calibration and skill-listing context diet for Claude Code without binary patching (standard efficiency profile by default; opt-in full calibration profile).",
+  "author": {
+    "name": "aeopress",
+    "url": "https://github.com/aeopress"
+  },
+  "license": "LicenseRef-Apache-2.0-NC"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "ucc-tool-diet",
+  "version": "1.0.0",
+  "description": "Defer zero-call high-footprint built-in tools and claude-artifacts MCP schemas behind ToolSearch while keeping 100% on-demand loading.",
+  "author": {
+    "name": "aeopress",
+    "url": "https://github.com/aeopress"
+  },
+  "license": "LicenseRef-Apache-2.0-NC"
+}

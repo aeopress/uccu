@@ -1,0 +1,10 @@
+{
+  "name": "ucc-tool-calls",
+  "version": "1.0.0",
+  "description": "Expand collapsed Read and Search ToolGroup rows inline.",
+  "author": {
+    "name": "aeopress",
+    "url": "https://github.com/aeopress"
+  },
+  "license": "LicenseRef-Apache-2.0-NC"
+}

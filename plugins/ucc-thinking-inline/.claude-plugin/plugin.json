@@ -1,0 +1,10 @@
+{
+  "name": "ucc-thinking-inline",
+  "version": "1.0.0",
+  "description": "Expand finished thinking-only ToolGroup rows inline without pressing Ctrl+O.",
+  "author": {
+    "name": "aeopress",
+    "url": "https://github.com/aeopress"
+  },
+  "license": "LicenseRef-Apache-2.0-NC"
+}
