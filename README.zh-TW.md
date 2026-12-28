@@ -177,4 +177,4 @@ npm run verify
 - [skrabe/lobotomized-claude-code](https://github.com/skrabe/lobotomized-claude-code)：精簡提示詞設計原則。
 - [BenIsLegit/tweakcc-system-prompts-unnerfed](https://github.com/BenIsLegit/tweakcc-system-prompts-unnerfed) 與 [roman01la 的 gist](https://gist.github.com/roman01la/483d1db15043018096ac3babf5688881)：早期提示詞精簡論點。
 
-本專案採 [Apache 2.0 + NO CLAUDE License（`Apache-2.0-NC`）](LICENSE) 授權（採用 [ThomsenDrake/Apache-2.0-NC](https://github.com/ThomsenDrake/Apache-2.0-NC)，為排除 Anthropic, PBC 的 Apache 2.0 風格原始碼公開授權），不含任何 Anthropic 執行檔或大量抽取的原廠系統提示詞。
+本專案採 [Apache 2.0 + NO CLAUDE License](LICENSE)（[Apache-2.0-NC](https://github.com/ThomsenDrake/Apache-2.0-NC)）授權，為排除 Anthropic, PBC 的 Apache 2.0 風格原始碼公開授權，不含任何 Anthropic 執行檔或大量抽取的原廠系統提示詞。

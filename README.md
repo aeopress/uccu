@@ -177,4 +177,4 @@ It runs strict validation on the Marketplace and all 11 plugins, mocks the API o
 - [skrabe/lobotomized-claude-code](https://github.com/skrabe/lobotomized-claude-code) for minimal prompt engineering lessons.
 - [BenIsLegit/tweakcc-system-prompts-unnerfed](https://github.com/BenIsLegit/tweakcc-system-prompts-unnerfed) and [roman01la's gist](https://gist.github.com/roman01la/483d1db15043018096ac3babf5688881) for the original idea behind the prompt changes.
 
-Licensed under the [Apache 2.0 + NO CLAUDE License (`Apache-2.0-NC`)](LICENSE) (adapted from [ThomsenDrake/Apache-2.0-NC](https://github.com/ThomsenDrake/Apache-2.0-NC)): Apache 2.0-style source-available terms for everyone except Anthropic, PBC. This repository redistributes no Anthropic binaries and no bulk extracted system prompts.
+Licensed under the [Apache 2.0 + NO CLAUDE License](LICENSE) ([Apache-2.0-NC](https://github.com/ThomsenDrake/Apache-2.0-NC)): Apache 2.0-style source-available terms for everyone except Anthropic, PBC. This repository redistributes no Anthropic binaries and no bulk extracted system prompts.

@@ -177,4 +177,4 @@ npm run verify
 - [skrabe/lobotomized-claude-code](https://github.com/skrabe/lobotomized-claude-code)（最小限のプロンプト設計に関する知見）
 - [BenIsLegit/tweakcc-system-prompts-unnerfed](https://github.com/BenIsLegit/tweakcc-system-prompts-unnerfed) および [roman01la の gist](https://gist.github.com/roman01la/483d1db15043018096ac3babf5688881)（初期のプロンプト方針）
 
-ライセンスは [Apache 2.0 + NO CLAUDE License（`Apache-2.0-NC`）](LICENSE) です（[ThomsenDrake/Apache-2.0-NC](https://github.com/ThomsenDrake/Apache-2.0-NC) を採用しており、Anthropic, PBC を除くすべての利用者に対して Apache 2.0 相当の条件で公開されています）。Anthropic の実行ファイルや抽出したシステムプロンプト本体は一切再配布していません。
+ライセンスは [Apache 2.0 + NO CLAUDE License](LICENSE)（[Apache-2.0-NC](https://github.com/ThomsenDrake/Apache-2.0-NC)）です。Anthropic, PBC を除くすべての利用者に対して Apache 2.0 相当の条件で公開されており、Anthropic の実行ファイルや抽出したシステムプロンプト本体は一切再配布していません。
