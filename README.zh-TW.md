@@ -9,16 +9,18 @@
 
 [English](README.md) | 繁體中文 | [日本語](README.ja.md)
 
-**uccu** 是一套適用於 Claude Code 的外掛套件與跨平台啟動器，不改動 `claude` 執行檔，也不寫入 `settings.json`：
+**uccu** 是一套適用於 Claude Code 的外掛套件與跨平台啟動器，不改動 `claude` 執行檔，也不寫入 `settings.json`。改打 `uccu`（或 `ucce`、`uccc`）啟動，就能減少固定上下文用量、攔截未經提示就讀取 `.env` 等機密檔的操作，並在終端機即時預覽思考摘要；加上 `--audit` 後，還能在報表中查看未知系統段落的警示。
 
-- 預設就能減少約 27% 的固定上下文用量（依環境不同，每次新對話省 3,800 到 12,000+ tokens），且不會讓 prompt cache 失效（`breaksPromptCache: false`）。
-- 預設會阻止 `Read`、`Grep` 與 `Glob` 在未提示的情況下讀取 `.env`、SSH 私鑰、shell 歷史紀錄與雲端／CLI 憑證，避免原文進入 `POST /v1/messages`。你透過 `Bash` 執行的腳本、`ssh` 連線，以及 `.env.example` 與 `*.pub` 都不受影響。
-- 思考時，轉圈圖示上方會以淡色文字即時捲動顯示最多 8 行思考摘要，開始輸出回覆時自動清除，不佔版面。
-- 預設減少重複出現的確認提示與誤報警告；改跑 `uccu`（等同 `ucce --full`）可進一步減少過度拒答，並停用模型拒答後的自動降級功能。
-- 預設透過官方環境變數關閉非必要遙測、錯誤回報與問卷，另提供 `--audit` 模式，只在本機檢視字元數、快取命中率與伺服器動態段落長度等統計資料。
-- 讓 `Explore` 子代理沿用主模型，不再默默降級。使用 `ucce` 或 `uccu` 時，子代理也會自動沿用主對話的 effort 設定。
+| 項目 | 原廠 `claude` 預設 | 改用 `uccu` |
+|---|---|---|
+| **固定上下文用量** | 每輪載入長段技能說明與冷門工具 | 預設可減少約 **27%**（每次新對話省 **3,800 到 12,000+ tokens**），且 `breaksPromptCache: false` |
+| **本機機密檔（`.env`、私鑰）** | `Read` 與 `Grep` 可靜默讀取或搜尋機密檔內容，`Glob` 也能列出敏感路徑 | 預設攔截對 `.env*`、SSH 私鑰、shell 歷史紀錄與雲端／CLI 憑證的靜默存取；`Bash`、`ssh` 照常運作，`.env.example` 與 `*.pub` 仍可存取 |
+| **程式碼中干擾審查的誘餌** | 受檢檔案裡的恐嚇聲明容易觸發提示詞注入警告，或讓模型誤判而拒絕分析 | `CAL-2` 預設將這類聲明視為受檢資料記錄下來，不中斷本機靜態分析 |
+| **遙測與未知系統段落** | 預設回傳遙測與錯誤，原廠新增隱藏段落不易察覺 | 預設套用 `DISABLE_TELEMETRY=1` 與 `DISABLE_ERROR_REPORTING=1`；啟用 `--audit` 後會標出未知系統段落，可用 `UCC_STRIP_EXTRA_SECTIONS` 移除 |
+| **等待回覆時的思考過程** | 預設只顯示轉圈圖示 | 轉圈上方即時捲動顯示最多 8 行思考摘要，開始回覆自動清除 |
+| **子代理與拒答降級** | `Explore` 預設降級；部分拒答會靜默切換模型 | `Explore` 沿用主模型，`ucce`／`uccu` 同步 effort；`uccu` 減少過度拒答並停用拒答降級 |
 
-外掛透過 Claude Code 官方的 `--plugin-dir` 旗標、外掛 Hooks 介面與 Marketplace 格式載入及運作。本套件已在原版 Claude Code `2.1.358` 通過實測，全部 12 個外掛均通過 `claude plugin validate --strict --json`，0 錯誤、0 警告，且 `breaksPromptCache: false`；任何時候加 `UCC_MODS_DISABLE=1` 都能單次停用所有外掛。
+外掛透過 Claude Code 官方的 `--plugin-dir` 旗標、外掛 Hooks 介面與 Marketplace 格式載入及運作。本套件已在原版 Claude Code `2.1.358` 通過實測，全部 12 個外掛均通過 `claude plugin validate --strict --json`，0 錯誤、0 警告，且 `breaksPromptCache: false`；啟動時加上 `UCC_MODS_DISABLE=1`，即可停用該次執行的所有外掛。
 
 ## 快速開始
 
@@ -32,7 +34,7 @@
 git clone https://github.com/aeopress/uccu.git
 cd uccu
 
-# macOS / Linux（在 ~/.local/bin 建立軟連結）
+# macOS / Linux（在 ~/.local/bin 建立符號連結）
 ./install.sh
 
 # Windows 或其他已安裝 npm 的環境
@@ -68,6 +70,26 @@ claude plugin marketplace add aeopress/uccu
 
 接著在 Claude Code 內執行 `/plugin` 挑選啟用即可。透過市集單獨安裝時，不會自動套用啟動器環境變數，也不會控制外掛載入順序；需要整套功能時請使用啟動器指令。
 
+### 輸出範例
+
+當 Claude 嘗試用 `Read` 讀取本機 `.env` 時，`ucc-secret-guard` 會在內容送出前攔截並提示改讀範本檔：
+
+```text
+ucc-secret-guard: blocked Read on ".env" (environment secrets file). Secret files stay local by default so they are not sent to the API or saved in local transcripts. Inspect .env.example or check variable names without printing secret values if you only need the schema.
+```
+
+開啟 `--audit` 後執行 `ucc-audit`，可查看快取命中率，並在出現未知系統段落時收到警示：
+
+```text
+=== uccu Audit Summary (42 turns, ~4 sessions) ===
+Roles: main=36, subagent=6, tool_errors=0, server_mod_turns=0, unknown_section_turns=1
+Prompt cache (42 mod turns): hitRatio=96.2% (read=1824500, create=68120, uncached=3840, out=19400)
+
+[Watch] Unrecognized prompt sections (possible new server/runtime additions):
+  example_new_section              420c  (1 turn)
+  Tip: to strip any listed section for a session, set UCC_STRIP_EXTRA_SECTIONS=<id1,id2>
+```
+
 ## 內含元件
 
 ### 功能型 Mod（`mods/`）
@@ -79,7 +101,7 @@ claude plugin marketplace add aeopress/uccu
 | `ucc-tool-diet` | 將 14 個較少使用且佔用空間大的內建工具與 `mcp__claude-artifacts__*` 設為延遲載入，仍可透過 `ToolSearch` 隨時呼叫。 | 開啟 |
 | `ucc-subagent-models` | 讓 `Explore` 子代理繼承主模型、支援依子代理類型指定模型；使用 `ucce` 或 `uccu` 時，子代理也會自動沿用主對話的 effort 設定。 | 開啟（`ucce` / `uccu` 預設同步 effort） |
 | `ucc-peer-envelope` | 在跨代理訊息與含警告的子代理報告加上來源標頭，讓主代理將這些訊息視為待查證的線索，避免因此中止作業。 | 開啟 |
-| `ucc-audit` | 只記錄白名單內的字元數、工具名稱、快取命中率與伺服器動態段落長度，絕不記錄提問內容、回覆內容、檔案路徑或金鑰。 | 關閉（加上 `--audit` 或設定 `UCC_AUDIT_LOG` 即可啟用） |
+| `ucc-audit` | 只記錄白名單內的字元數、工具名稱、快取命中率、伺服器動態段落長度與未知系統段落 ID，絕不記錄提問內容、回覆內容、檔案路徑或金鑰。 | 關閉（加上 `--audit` 或設定 `UCC_AUDIT_LOG` 即可啟用） |
 
 ### 終端機 TUI 外掛（`plugins/`）
 
@@ -94,16 +116,16 @@ claude plugin marketplace add aeopress/uccu
 
 ## 兩種設定：`standard` 與 `full`
 
-`ucc-prompt-lean` 將一般工程效率調整與進階系統提示改寫分成兩種設定，方便依風險承受度切換。
+`ucc-prompt-lean` 將一般工程效率調整與進階系統提示改寫分成兩種設定。
 
 | 項目 | `standard`（預設） | `full`（`--full` 或 `UCC_PROFILE=full`） |
 |---|---|---|
 | 壓縮 `skill_listing`（`claude-api`、`dataviz`、`update-config`、`code-review` 與長段外掛說明） | 開啟 | 開啟 |
 | 補回 Lean 模式遺漏的 `subagent_type: "fork"` 指引 | 開啟 | 開啟 |
 | 精簡 `env_info_simple` 的產品宣傳句（保留 Claude 5 模型 ID 與 `/fast` 說明） | 開啟 | 開啟 |
-| `CAL-2`（降低讀取本機提示詞或樣本時的注入誤報） | 開啟 | 開啟 |
+| `CAL-2`（降低讀取本機提示詞或樣本時的注入誤報，並將受檢程式碼中干擾審查的聲明視為受檢資料） | 開啟 | 開啟 |
 | `CAL-3`（在指定範圍內修改本機檔案時，減少不必要的確認提示） | 開啟 | 開啟 |
-| `CAL-1`（明確範圍內的資安工程與診斷作業校準） | 關閉 | 開啟 |
+| `CAL-1`（針對範圍明確的資安工程與診斷作業，調整系統提示詞） | 關閉 | 開啟 |
 | `CAL-5`（修正 Sonnet 5.6 `legitimate_work` 尾句衝突，並將原有的防止過度拒答段落補入 Opus 5.6 主對話） | 關閉 | 開啟 |
 | 移除 `pronouns`、`original_works`、`original_games` 與 `llm_rnd_capabilities` 區段 | 關閉 | 開啟 |
 | 注入 `CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK=1` | 關閉 | 開啟 |
@@ -160,7 +182,7 @@ UCC_MODS_DISABLE=1 ucce
 npm test
 ```
 
-執行完整端對端驗證。腳本會以 `--strict` 驗證 Marketplace 與 12 個外掛，並透過 `127.0.0.1` 本機端實測 `standard` 與 `full` 兩種設定；同時確認跨回合快取是否逐位元組一致、`ucc-secret-guard` 能否擋下 `.env` 讀取、`ToolSearch` 能否依需求載入工具，以及 12 個外掛能否在 PTY 中同時運作：
+執行完整端對端驗證。腳本會以 `--strict` 驗證 Marketplace 與 12 個外掛，並透過 `127.0.0.1` 在本機實測 `standard` 與 `full` 兩種設定。同時會確認跨回合快取是否逐位元組一致、`ucc-secret-guard` 是否擋下 `.env` 讀取、`ToolSearch` 是否依需求載入工具，以及 12 個外掛能否在 PTY 中同時運作：
 
 ```bash
 npm run verify

@@ -1,6 +1,6 @@
 {
   "name": "uccu",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Zero-binary-patch official Claude Code plugin suite and cross-platform launcher (uccu, ucce, uccc, ucc, ucc-audit)",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",

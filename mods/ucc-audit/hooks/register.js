@@ -5,8 +5,67 @@
 // outermost onion layer and records actual post-transform wire sizes, plus 2.1.356+
 // server-supplied prompt modulation lengths (brook_heron / heron_brook / willow_tern).
 
-const ENGINE_VERSION = "uccu-0.2.0";
+const ENGINE_VERSION = "uccu-0.2.1";
 const SERVER_MOD_SECTIONS = new Set(["brook_heron", "heron_brook", "willow_tern"]);
+// Verified stock engine section IDs from Claude Code 2.1.358 (prompt.section + prompt.compose + SDK types).
+// Plugin-namespaced sections (<plugin>:<name>) are ignored by design.
+export const KNOWN_STOCK_SECTIONS = new Set([
+  "bare",
+  "lean_body",
+  "intro",
+  "system",
+  "doing_tasks",
+  "actions",
+  "tools",
+  "tone",
+  "act_dont_rederive",
+  "action_caution",
+  "autonomy_append",
+  "bg-session",
+  "brief",
+  "communication",
+  "context_management",
+  "delivering_work",
+  "delivering_work_max",
+  "endconv_deferred_hint",
+  "env_info",
+  "env_info_model",
+  "env_info_simple",
+  "env_info_static",
+  "fable_identity",
+  "finishing_work",
+  "first_model_guidance",
+  "focus_mode",
+  "language",
+  "last_model_guidance",
+  "legitimate_work",
+  "llm_rnd_capabilities",
+  "mcp_instructions",
+  "memory",
+  "memory_static",
+  "model_guidance",
+  "notes_and_feedback",
+  "opus5_reduced_delegation",
+  "original_games",
+  "original_works",
+  "output_style",
+  "overcorrection",
+  "presses_guidance",
+  "pronouns",
+  "repl_working",
+  "scratchpad",
+  "send_user_msg",
+  "session_guidance",
+  "subagent_steer_delegation",
+  "task_continuity",
+  "tool_param_json",
+  "user_privacy",
+]);
+
+export function isUnknownEngineSection(id) {
+  if (typeof id !== "string" || !id || id.includes(":")) return false;
+  return !KNOWN_STOCK_SECTIONS.has(id) && !SERVER_MOD_SECTIONS.has(id);
+}
 const MAX_READ_BYTES = 3500000;
 const CAS_RETRIES = 4;
 
@@ -94,13 +153,21 @@ export function register(on) {
   let breakdownEmitted = false;
   let lastSystemChars = 0;
   let serverModChars = 0;
+  let unknownSectionChars = 0;
 
   const toolSizes = {};
   const deferredTools = new Set();
   const envSectionSizes = {};
   const serverSectionSizes = {};
+  const unknownSectionSizes = {};
   let envSkillSizes = {};
   let attachmentCharsMain = 0;
+
+  function recomputeUnknownChars() {
+    let sum = 0;
+    for (const v of Object.values(unknownSectionSizes)) sum += v;
+    unknownSectionChars = sum;
+  }
 
   // Per-loop pending tool/skill/agent tallies since previous turn.step
   const pendingByLoop = new Map();
@@ -122,6 +189,14 @@ export function register(on) {
         (serverSectionSizes.brook_heron || 0) +
         (serverSectionSizes.heron_brook || 0) +
         (serverSectionSizes.willow_tern || 0);
+    } else if (e && isUnknownEngineSection(e.name)) {
+      const len = base && typeof base.text === "string" ? base.text.length : 0;
+      const safeId = safeIdent(e.name);
+      if (safeId) {
+        if (len > 0) unknownSectionSizes[safeId] = len;
+        else delete unknownSectionSizes[safeId];
+        recomputeUnknownChars();
+      }
     }
     return base;
   });
@@ -130,18 +205,30 @@ export function register(on) {
     const base = await next(e);
     if (base && Array.isArray(base.sections)) {
       let total = 0;
+      const seenUnknown = new Set();
       for (let i = 0; i < base.sections.length; i++) {
         const s = base.sections[i];
-        if (s && typeof s.text === "string") total += s.text.length;
+        const len = s && typeof s.text === "string" ? s.text.length : 0;
+        total += len;
         if (s && SERVER_MOD_SECTIONS.has(s.id)) {
-          serverSectionSizes[s.id] = typeof s.text === "string" ? s.text.length : 0;
+          serverSectionSizes[s.id] = len;
+        } else if (s && isUnknownEngineSection(s.id) && len > 0) {
+          const safeId = safeIdent(s.id);
+          if (safeId) {
+            unknownSectionSizes[safeId] = len;
+            seenUnknown.add(safeId);
+          }
         }
+      }
+      for (const k of Object.keys(unknownSectionSizes)) {
+        if (!seenUnknown.has(k)) delete unknownSectionSizes[k];
       }
       lastSystemChars = total;
       serverModChars =
         (serverSectionSizes.brook_heron || 0) +
         (serverSectionSizes.heron_brook || 0) +
         (serverSectionSizes.willow_tern || 0);
+      recomputeUnknownChars();
     }
     return base;
   });
@@ -249,6 +336,7 @@ export function register(on) {
       effort: safeIdent(typeof e.effort === "string" ? e.effort : "") || "none",
       systemChars: isSubagent ? 0 : lastSystemChars,
       serverModChars: isSubagent ? 0 : serverModChars,
+      unknownSectionChars: isSubagent ? 0 : unknownSectionChars,
       envTurnChars: isSubagent ? 0 : attachmentCharsMain,
       toolsChars: activeToolsChars,
       toolsCount: activeToolsCount,
@@ -271,6 +359,10 @@ export function register(on) {
       if (Object.keys(envSectionSizes).length > 0) {
         entry.envSectionSizes = { ...envSectionSizes };
       }
+    }
+
+    if (!isSubagent && Object.keys(unknownSectionSizes).length > 0) {
+      entry.unknownSectionSizes = { ...unknownSectionSizes };
     }
 
     const serialized = JSON.stringify(entry);

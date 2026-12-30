@@ -1,7 +1,7 @@
 {
   "name": "ucc-audit",
-  "version": "1.0.0",
-  "description": "Opt-in zero-content metadata profiler for Claude Code: tracks post-transform prompt, skill, and tool sizes plus server modulation lengths without recording prompts, paths, or secrets.",
+  "version": "1.1.0",
+  "description": "Opt-in zero-content metadata profiler for Claude Code: tracks post-transform prompt, skill, and tool sizes, server modulation lengths, and unrecognized engine section IDs without recording prompts, paths, or secrets.",
   "author": {
     "name": "aeopress",
     "url": "https://github.com/aeopress"

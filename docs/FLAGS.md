@@ -39,7 +39,7 @@ Explicit `ENABLE` / `DISABLE` / `STRIP` / `KEEP` variables always override the a
 |---|---|---|---|
 | `UCC_DISABLE_PROMPT_LEAN` | off | off | Set to `1` to disable `ucc-prompt-lean` completely. |
 | `UCC_ENABLE_CAL1` / `UCC_DISABLE_CAL1` | off | on | Security engineering calibration inside stated workspace/test scope. |
-| `UCC_ENABLE_CAL2` / `UCC_DISABLE_CAL2` | on | on | Reduce false-positive prompt-injection alerts on local prompts and samples. |
+| `UCC_ENABLE_CAL2` / `UCC_DISABLE_CAL2` | on | on | Reduce false-positive prompt-injection alerts on local prompts/samples and treat embedded anti-audit boilerplate in inspected code as untrusted data. |
 | `UCC_ENABLE_CAL3` / `UCC_DISABLE_CAL3` | on | on | Reduce redundant confirmation prompts for in-scope local edits. |
 | `UCC_ENABLE_CAL4` / `UCC_DISABLE_CAL4` | on | on | Allow well-established documentation URLs in Verbose mode. |
 | `UCC_ENABLE_CAL5` / `UCC_DISABLE_CAL5` | off | on | Align Sonnet 5.6 `legitimate_work` tail and port native anti-over-refusal text to Opus 5.6. |
@@ -51,6 +51,7 @@ Explicit `ENABLE` / `DISABLE` / `STRIP` / `KEEP` variables always override the a
 | `UCC_STRIP_ACCEL_NOTE` / `UCC_KEEP_ACCEL_NOTE` | keep | drop | Controls `llm_rnd_capabilities`. |
 | `UCC_STRIP_PII_RULE` | keep | keep | Set to `1` to drop `user_privacy` (not recommended for general use). |
 | `UCC_STRIP_SERVER_MODULATION` | keep | keep | Set to `1` to drop server-injected `brook_heron`, `heron_brook`, and `willow_tern` sections. |
+| `UCC_STRIP_EXTRA_SECTIONS` | unset | unset | Comma-separated extra system prompt section IDs to strip (for example, new IDs surfaced under `ucc-audit`'s `[Watch]` list). |
 | `UCC_DISABLE_CLAUDE_API_TRIM` | off | off | Set to `1` to keep the full stock `claude-api` skill blurb. |
 | `UCC_DISABLE_CODE_REVIEW_TRIM` | off | off | Set to `1` to keep the `code-review` max-level restriction line. |
 | `UCC_DISABLE_SKILL_TRIM` | off | off | Set to `1` to disable `dataviz`, `update-config`, and multi-line plugin skill compaction. |
