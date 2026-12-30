@@ -11,13 +11,14 @@
 
 **uccu** は、`claude` 本体や `settings.json` を書き換えずに使える Claude Code 向けのプラグイン集とクロスプラットフォーム起動ツールです。
 
-- 初期設定のまま固定コンテキストを約 27% 削減します（環境に応じて新規会話 1 回あたり少なくとも 3,800 トークン、多い場合は 12,000 トークン以上）。プロンプトキャッシュも維持されます（`breaksPromptCache: false`）。
+- 初期設定のまま固定コンテキストを約 27% 削減します（新規会話 1 回あたり 3,800 トークン以上、環境により 12,000 トークン以上）。プロンプトキャッシュも維持されます（`breaksPromptCache: false`）。
+- `.env`、SSH 秘密鍵、シェル履歴、クラウドや CLI の認証ファイルに対する `Read`、`Grep`、`Glob` による無断アクセスを初期設定でブロックし、API への送信を防ぎます。`Bash` から実行するスクリプトや `ssh` 接続、`.env.example`、`*.pub` はこれまでどおり使えます。
 - 思考中はスピナーのすぐ上に思考の要約を最大 8 行でリアルタイム表示します。応答が始まると自動で非表示になります。
 - 初期設定で余計な確認や誤警告を抑えます。`uccu`（`ucce --full` と同じ）を使えば、不要な拒否を抑え、拒否後の自動ダウングレードも無効にできます。
-- 公式の環境変数で不要なテレメトリやアンケート表示を無効にし、オプトインの `--audit` で文字数やサーバー側の動的プロンプトの長さなどをローカルで確認できます。
+- 公式の環境変数で不要なテレメトリ、エラー報告、アンケート表示を無効にし、オプトインの `--audit` で文字数やサーバー側の動的プロンプトの長さなどをローカルで確認できます。
 - `Explore` サブエージェントがメインモデルを引き継ぎます。`ucce` や `uccu` を使う場合は、サブエージェントの effort もメインターンの設定に自動で揃えます。
 
-内部では Claude Code の `--plugin-dir`、Hooks API、Marketplace 形式を使用しています。純正の Claude Code `2.1.358` で全 11 個のプラグインを `claude plugin validate --strict --json` で検証した結果、いずれもエラー 0 件、警告 0 件、`breaksPromptCache: false` でした。`UCC_MODS_DISABLE=1` を付ければ 1 回だけ全プラグインを無効にできます。
+内部では Claude Code の `--plugin-dir`、Hooks API、Marketplace 形式を使用しています。公式バイナリの Claude Code `2.1.358` で全 12 個のプラグインを `claude plugin validate --strict --json` で検証した結果、いずれもエラー 0 件、警告 0 件、`breaksPromptCache: false` でした。`UCC_MODS_DISABLE=1` を付ければ 1 回だけ全プラグインを無効にできます。
 
 ## クイックスタート
 
@@ -65,7 +66,7 @@ claude plugin marketplace add aeopress/uccu
 
 （ローカルのディレクトリ `/path/to/uccu` を指定することもできます。）
 
-登録後、Claude Code 内の `/plugin` から必要なプラグインを有効にしてください。なお Marketplace から個別に導入した場合は起動時の環境変数や読み込み順序を制御しないため、一式を使う場合はランチャーから起動してください。
+登録後、Claude Code 内の `/plugin` から必要なプラグインを有効にしてください。Marketplace から個別に導入すると、起動時の環境変数や読み込み順序は制御されません。一式を使う場合はランチャーから起動してください。
 
 ## 含まれるプラグイン
 
@@ -73,9 +74,10 @@ claude plugin marketplace add aeopress/uccu
 
 | プラグイン | 役割 | 初期状態 |
 |---|---|---|
+| `ucc-secret-guard` | 公式の `tool.call` フックを使い、`.env`、SSH 秘密鍵、シェル履歴、クラウド／CLI 認証ファイルへの無断の `Read`、`Grep`、`Glob` をブロックします（`.env.example` と `*.pub` は許可します）。 | 有効 |
 | `ucc-prompt-lean` | `skill_listing` を圧縮し、`env_info_simple` の宣伝文を削除します。あわせて Lean モードの `fork` 指針を補完し、プロファイル別にシステムプロンプトを調整します。 | 有効（初期プロファイルは `standard`） |
 | `ucc-tool-diet` | 使用頻度が低くサイズが大きい 14 個の組み込みツールと `mcp__claude-artifacts__*` を `ToolSearch` 経由の遅延読み込みに切り替えます。必要なときはそのまま呼び出せます。 | 有効 |
-| `ucc-subagent-models` | `Explore` サブエージェントに親モデルを継承させ、種別ごとのモデル指定と `ucce` / `uccu` での effort 自動同期を行います。 | 有効（`ucce` / `uccu` で effort 同期が初期設定で有効） |
+| `ucc-subagent-models` | `Explore` サブエージェントに親モデルを継承させ、種別ごとのモデル指定と `ucce` / `uccu` での effort 自動同期を行います。 | 有効（`ucce` / `uccu` では effort 同期も既定で有効） |
 | `ucc-peer-envelope` | 別エージェントからの通知や警告付きレポートに簡潔な出典ヘッダーを付け、強制停止の指示ではなく検証すべき手がかりとして扱うよう促します。 | 有効 |
 | `ucc-audit` | 文字数、ツール名、キャッシュヒット率、サーバー由来の動的プロンプト長といった許可リスト項目だけをローカル JSONL に記録します。プロンプト本文、応答、ファイルパス、秘密情報は保存しません。 | 無効（`--audit` で有効化） |
 
@@ -96,11 +98,11 @@ claude plugin marketplace add aeopress/uccu
 
 | 項目 | `standard`（初期設定） | `full`（`--full` または `UCC_PROFILE=full`） |
 |---|---|---|
-| `skill_listing` の圧縮（`claude-api`、`dataviz`、`update-config`、`code-review`、長文プラグイン説明） | 有効 | 有効 |
+| `skill_listing` の圧縮（`claude-api`、`dataviz`、`update-config`、`code-review`、プラグインの長い説明文） | 有効 | 有効 |
 | Lean モードでの `subagent_type: "fork"` 指針の補完 | 有効 | 有効 |
 | `env_info_simple` の製品案内文の削除（モデル ID と `/fast` の説明は保持） | 有効 | 有効 |
 | `CAL-2`（ローカルのプロンプトや検証用ファイルを扱う際のインジェクション誤検知を抑制） | 有効 | 有効 |
-| `CAL-3`（依頼範囲内のローカル編集に対する冗長なチャット確認を抑制） | 有効 | 有効 |
+| `CAL-3`（依頼範囲内のローカル編集に対するチャットでの冗長な確認を抑制） | 有効 | 有効 |
 | `CAL-1`（明示された作業範囲でのセキュリティ検証・診断作業の調整） | 無効 | 有効 |
 | `CAL-5`（Sonnet 5.6 の `legitimate_work` 末尾の矛盾を修正し、Opus 5.6 のメイン会話に、過剰な拒否を抑えるための対策を追加） | 無効 | 有効 |
 | `pronouns`、`original_works`、`original_games`、`llm_rnd_capabilities` の削除 | 無効 | 有効 |
@@ -147,7 +149,7 @@ UCC_MODS_DISABLE=1 ucce
 - バイナリ改変を行わないため、自動更新は止めません。以前のパッチ型ツールと違い、初期状態では `DISABLE_AUTOUPDATER=1` を設定しません。
 - `--audit` や `UCC_AUDIT_LOG` を指定しない限り `ucc-audit` は読み込まれません。`ucc-max-effort` も `/effort` を実行したときだけ `max-effort.json` を更新します。
 - 既存の認証設定を維持します。`uccu`、`ucce`、`uccc` は `--oauth` または `UCC_FORCE_OAUTH=1` を付けない限り、`ANTHROPIC_API_KEY` や Bedrock、Vertex、Foundry の環境変数を消しません。
-- 初期設定で `DISABLE_TELEMETRY=1`、`DISABLE_FEEDBACK_COMMAND=1`、`DISABLE_BUG_COMMAND=1` を設定します。必要に応じて `DISABLE_TELEMETRY=0 ucce` のように上書きできます。
+- 初期設定で `DISABLE_TELEMETRY=1`、`DISABLE_ERROR_REPORTING=1`、`DISABLE_FEEDBACK_COMMAND=1`、`DISABLE_BUG_COMMAND=1` を設定します。必要に応じて `DISABLE_TELEMETRY=0 ucce` のように上書きできます。機密ファイルの漏えい対策や追加のプライバシー設定（`CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=0` による入力予測の無効化など）は [docs/RISK-AND-TOS.md](docs/RISK-AND-TOS.md) にまとめています。
 - 元のヘッダーは改変しません。`x-cc-atis`、`x-cc-atis-current`、`x-anthropic-billing-header` はそのまま送信します。
 
 ## テストと検証
@@ -158,7 +160,7 @@ Node.js 20 以上があれば外部パッケージなしで単体テストを実
 npm test
 ```
 
-エンドツーエンド検証では、Marketplace と全 11 プラグインの `--strict` 検証、`127.0.0.1` のモックサーバーを使った `standard` / `full` 両プロファイルの通信確認を行います。さらに、複数ターンにわたってキャッシュが一致するか、`ToolSearch` で遅延読み込みができるか、全 11 個のプラグインが PTY 上で同時に動作するかを確認します。
+エンドツーエンド検証では、Marketplace と全 12 プラグインの `--strict` 検証、`127.0.0.1` のモックサーバーを使った `standard` / `full` 両プロファイルの通信確認を行います。さらに、複数ターンにわたってキャッシュが一致するか、`ucc-secret-guard` が `.env` の読み込みを防げるか、`ToolSearch` で遅延読み込みができるか、全 12 個のプラグインが PTY 上で同時に動作するかを確認します。
 
 ```bash
 npm run verify

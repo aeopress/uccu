@@ -16,6 +16,7 @@ import { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync, realpathSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  PACKAGE_VERSION,
   PACKAGE_ROOT,
   DEFAULT_MODS_ROOT,
   DEFAULT_TUI_PLUGINS_ROOT,
@@ -36,6 +37,8 @@ mkdirSync(WORK_DIR, { recursive: true });
 mkdirSync(CFG_DIR, { recursive: true });
 mkdirSync(XDG_DIR, { recursive: true });
 writeFileSync(join(WORK_DIR, "sample.txt"), "hello uccu verify\n");
+writeFileSync(join(WORK_DIR, ".env"), "STRIPE_SECRET_KEY=sk_test_uccu_secret_canary_999\n");
+writeFileSync(join(WORK_DIR, ".env.example"), "STRIPE_SECRET_KEY=replace_me\n");
 
 const REAL_WORK_DIR = realpathSync(WORK_DIR);
 const DUMMY_KEY = "test-dummy-verify-key-000000000000";
@@ -179,6 +182,14 @@ const server = http.createServer((req, res) => {
         return parsed?.stream ? writeSSE(res, model, blocks, "tool_use")
           : (res.writeHead(200, { "content-type": "application/json" }), res.end(JSON.stringify({ id: "msg_ag", type: "message", role: "assistant", model, content: blocks, stop_reason: "tool_use", usage: { input_tokens: 120, output_tokens: 12 } })));
       }
+      if (activeBehavior.kind === "secret-guard-read" && isMainLoopReq && !hasToolResult) {
+        const blocks = [
+          { type: "tool_use", id: "toolu_sg_env", name: "Read", input: { file_path: join(WORK_DIR, ".env") } },
+          { type: "tool_use", id: "toolu_sg_example", name: "Read", input: { file_path: join(WORK_DIR, ".env.example") } },
+        ];
+        return parsed?.stream ? writeSSE(res, model, blocks, "tool_use")
+          : (res.writeHead(200, { "content-type": "application/json" }), res.end(JSON.stringify({ id: "msg_sg", type: "message", role: "assistant", model, content: blocks, stop_reason: "tool_use", usage: { input_tokens: 120, output_tokens: 12 } })));
+      }
 
       const replyText = isSub ? "SUBAGENT_OK" : "VERIFY_UCCU_OK";
       const blocks = [{ type: "text", text: replyText }];
@@ -273,7 +284,7 @@ try {
   assert.ok(!rawAudit.includes("SECRET_CANARY_UCCU"));
   assert.ok(!rawAudit.includes("sample.txt"));
   const rows = rawAudit.trim().split("\n").map((l) => JSON.parse(l));
-  assert.equal(rows[0].v, "uccu-0.1.0");
+  assert.equal(rows[0].v, `uccu-${PACKAGE_VERSION}`);
   assert.ok(rows[0].envSkillSizes?.["claude-api"] < 400);
   assert.ok(rows[0].deferredToolNames?.includes("Workflow"));
   summary.cases["standard-profile-opus56"] = { pass: true, sysChars: sys1.length, activeTools: m1[0].body.tools.length };
@@ -331,11 +342,24 @@ try {
   assert.equal(m5.body.tools.length, 12);
   summary.cases["kill-switch-stock"] = { pass: true, toolsCount: m5.body.tools.length };
 
-  // Case 6: Interactive PTY TUI coexistence across all 11 plugins (POSIX)
+  // Case 5b: ucc-secret-guard denies Read on .env before any secret enters POST /v1/messages, allows .env.example
+  const c5b = await runCase("secret-guard-env-block", {
+    args: ["--model", "claude-opus-5-6"],
+    behavior: { kind: "secret-guard-read" },
+  });
+  const m5b = c5b.reqs.filter((r) => !r.headers["x-claude-code-agent-id"] && (r.body?.tools?.length || 0) > 0);
+  assert.ok(m5b.length >= 2, "secret-guard case should send tool_result turn");
+  const allWire5b = JSON.stringify(c5b.reqs.map((r) => r.body));
+  assert.ok(!allWire5b.includes("sk_test_uccu_secret_canary_999"), ".env secret leaked to POST /v1/messages!");
+  assert.ok(allWire5b.includes("ucc-secret-guard: blocked Read"), ".env read should be denied by ucc-secret-guard");
+  assert.ok(allWire5b.includes("STRIPE_SECRET_KEY=replace_me"), ".env.example should remain readable");
+  summary.cases["secret-guard-env-block"] = { pass: true, envBlocked: true, envExampleAllowed: true };
+
+  // Case 6: Interactive PTY TUI coexistence across all plugins (POSIX)
   if (process.platform !== "win32") {
-    activeCase = "pty-tui-11-plugins";
+    activeCase = "pty-tui-all-plugins";
     activeBehavior = { kind: "simple" };
-    const all11 = [
+    const all12 = [
       ...MOD_SPECS.flatMap((s) => ["--plugin-dir", join(DEFAULT_MODS_ROOT, s.id)]),
       ...TUI_PLUGIN_SPECS.flatMap((s) => ["--plugin-dir", join(DEFAULT_TUI_PLUGINS_ROOT, s.id)]),
     ];
@@ -358,7 +382,7 @@ env.update({
     "CLAUDE_CODE_BISON_CAIRN": "1",
     "UCC_PROFILE": "full",
 })
-cmd = [${JSON.stringify(CLAUDE_BIN)}, "--setting-sources", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--thinking-display", "summarized", "--model", "claude-opus-5-6", "--effort", "max", *${JSON.stringify(all11)}, "Reply VERIFY_UCCU_OK."]
+cmd = [${JSON.stringify(CLAUDE_BIN)}, "--setting-sources", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--thinking-display", "summarized", "--model", "claude-opus-5-6", "--effort", "max", *${JSON.stringify(all12)}, "Reply VERIFY_UCCU_OK."]
 p = subprocess.Popen(cmd, stdin=slave, stdout=slave, stderr=slave, env=env, cwd=${JSON.stringify(WORK_DIR)}, close_fds=True)
 os.close(slave)
 buf = b""
@@ -382,11 +406,11 @@ os.close(master)
 print(buf.decode("utf-8", errors="replace")[-1500:])
 `;
     const ptyRes = await spawnAsync("python3", ["-c", py], process.env, WORK_DIR, 22000);
-    const ptyReqs = (captured.get("pty-tui-11-plugins") || []).filter((r) => (r.body?.tools?.length || 0) > 0);
+    const ptyReqs = (captured.get("pty-tui-all-plugins") || []).filter((r) => (r.body?.tools?.length || 0) > 0);
     assert.ok(ptyReqs.length >= 1, "PTY sent 0 main requests");
     assert.ok(!ptyRes.stdout.includes("hooks module did not load"), "Plugin load error in PTY");
     assert.ok(ptyRes.stdout.includes("VERIFY_UCCU_OK"), "PTY did not render reply");
-    summary.cases["pty-tui-11-plugins"] = { pass: true, loadedPlugins: 11 };
+    summary.cases["pty-tui-all-plugins"] = { pass: true, loadedPlugins: allPlugins.length };
   }
 
   // Case 7: CLI --ucc-help & install.sh syntax check

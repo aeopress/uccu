@@ -5,13 +5,18 @@
     "url": "https://github.com/aeopress"
   },
   "metadata": {
-    "description": "Zero-binary-patch official Claude Code plugin suite: prompt calibration (standard/full profiles), tool and skill context diet, subagent model/effort routing, zero-content audit profiling, and live thinking/diff TUI plugins."
+    "description": "Zero-binary-patch official Claude Code plugin suite: secret-file Read/Grep/Glob guard, prompt calibration (standard/full profiles), tool and skill context diet, subagent model/effort routing, zero-content audit profiling, and live thinking/diff TUI plugins."
   },
   "plugins": [
     {
       "name": "ucc-audit",
       "source": "./mods/ucc-audit",
       "description": "Opt-in zero-content metadata profiler for Claude Code: tracks post-transform prompt, skill, and tool sizes plus server modulation lengths without recording prompts, paths, or secrets."
+    },
+    {
+      "name": "ucc-secret-guard",
+      "source": "./mods/ucc-secret-guard",
+      "description": "Block silent Read, Grep, and Glob access to local .env files, private keys, shell histories, and cloud/CLI credential stores before secrets reach POST /v1/messages."
     },
     {
       "name": "ucc-prompt-lean",

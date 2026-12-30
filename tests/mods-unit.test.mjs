@@ -15,6 +15,7 @@ import { buildExecutionSpec, findClaudeBinary } from "../lib/run-claude.mjs";
 import { analyzeAuditRows, formatAuditReport } from "../lib/audit-summary.mjs";
 import { register as registerPrompt } from "../mods/ucc-prompt-lean/hooks/register.js";
 import { register as registerAudit } from "../mods/ucc-audit/hooks/register.js";
+import { register as registerSecretGuard, classifySecretPath } from "../mods/ucc-secret-guard/hooks/register.js";
 import { register as registerDiet } from "../mods/ucc-tool-diet/hooks/register.js";
 import { register as registerPeer } from "../mods/ucc-peer-envelope/hooks/register.js";
 import { register as registerSub } from "../mods/ucc-subagent-models/hooks/register.js";
@@ -103,8 +104,10 @@ await test("run-claude: enforces restrained public defaults, profile gating, and
   });
   assert.equal(std.profile, "standard");
   assert.equal(std.env.DISABLE_TELEMETRY, "1");
+  assert.equal(std.env.DISABLE_ERROR_REPORTING, "1");
   assert.equal(std.env.DISABLE_FEEDBACK_COMMAND, "1");
   assert.equal(std.env.DISABLE_BUG_COMMAND, "1");
+  assert.equal(std.env.CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION, undefined, "prompt suggestions remain enabled by default");
   assert.equal(std.env.DISABLE_AUTOUPDATER, undefined, "public default must not lock autoupdater");
   assert.equal(std.env.CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK, undefined, "refusal fallback disable belongs to full profile");
   assert.equal(std.env.UCC_AUDIT_LOG, undefined, "audit log must be opt-in");
@@ -116,7 +119,12 @@ await test("run-claude: enforces restrained public defaults, profile gating, and
   const full = buildExecutionSpec({
     variant: "standard",
     rawArgs: ["--full", "--audit", "--oauth"],
-    env: { HOME: "/mockhome", ANTHROPIC_API_KEY: "sk-test", DISABLE_TELEMETRY: "0" },
+    env: {
+      HOME: "/mockhome",
+      ANTHROPIC_API_KEY: "sk-test",
+      DISABLE_TELEMETRY: "0",
+      DISABLE_ERROR_REPORTING: "0",
+    },
     isTTY: false,
     homeDir: "/mockhome",
     platform: "linux",
@@ -125,6 +133,7 @@ await test("run-claude: enforces restrained public defaults, profile gating, and
   assert.equal(full.profile, "full");
   assert.equal(full.env.CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK, "1");
   assert.equal(full.env.DISABLE_TELEMETRY, "0", "explicit env override must win");
+  assert.equal(full.env.DISABLE_ERROR_REPORTING, "0", "explicit error reporting override must win");
   assert.equal(full.env.ANTHROPIC_API_KEY, undefined, "--oauth must strip API key");
   assert.equal(full.env.UCC_AUDIT_LOG, "/mockhome/.local/share/uccu/audit.jsonl");
   assert.equal(full.env.UCC_SUBAGENT_EFFORT_SYNC, "0");
@@ -290,7 +299,7 @@ await test("ucc-audit: counts server modulation sections and formats audit summa
   );
   while (!(await gen.next()).done) {}
   const row = JSON.parse(ha.files.get(auditPath).trim());
-  assert.equal(row.v, "uccu-0.1.0");
+  assert.equal(row.v, "uccu-0.2.0");
   assert.equal(row.serverModChars, 12);
   const rep = formatAuditReport(analyzeAuditRows([row]), auditPath);
   assert.ok(rep.includes("=== uccu Audit Summary"));
@@ -337,6 +346,90 @@ await test("ucc-max-effort + ucc-peer-envelope + ucc-live-thinking + ucc-subagen
     async (e) => ({ model: e.model })
   );
   assert.equal(sr.model, "claude-opus-5-6");
+});
+
+// 8. ucc-secret-guard: blocks secret files on Read/Grep/Glob, allows safe templates, supports allow/extra/disable
+await test("ucc-secret-guard: blocks .env/keys/credentials while allowing safe templates and overrides", async () => {
+  const blockedRead = [
+    "/workspace/.env",
+    "/workspace/.env.local",
+    "/workspace/.env.production",
+    "/workspace/.dev.vars",
+    "/workspace/.npmrc",
+    "/workspace/id_rsa",
+    "/home/dev/.ssh/id_ed25519",
+    "/home/dev/.ssh/config",
+    "/home/dev/.aws/credentials",
+    "/home/dev/.kube/config",
+    "/home/dev/.docker/config.json",
+    "/home/dev/.config/gh/hosts.yml",
+    "/home/dev/.codex/auth.json",
+    "/home/dev/.gemini/oauth_creds.json",
+    "/home/dev/.zsh_history",
+    "/workspace/certs/server.key",
+    "/workspace/certs/cert.pem",
+    "C:\\WinHome\\dev\\.ssh\\id_rsa",
+  ];
+  for (const p of blockedRead) {
+    assert.ok(classifySecretPath(p), `${p} should be blocked`);
+  }
+
+  const allowedRead = [
+    "/workspace/.env.example",
+    "/workspace/.env.sample",
+    "/workspace/.env.template",
+    "/workspace/.env.production.example",
+    "/home/dev/.ssh/id_ed25519.pub",
+    "/workspace/src/app.ts",
+    "/workspace/src/key.ts",
+    "/workspace/README.md",
+  ];
+  for (const p of allowedRead) {
+    assert.equal(classifySecretPath(p), null, `${p} should be allowed`);
+  }
+
+  // Hook integration: Read / Grep / Glob + allow/extra/disable controls
+  const hg = makeMockHarness({
+    UCC_SECRET_GUARD_ALLOW: ".env.local",
+    UCC_SECRET_GUARD_EXTRA: "secrets.yaml",
+  });
+  registerSecretGuard(hg.on);
+  const readHook = hg.hooks.get("tool.call").find((h) => h.matcher?.tool === "Read").fn;
+  const grepHook = hg.hooks.get("tool.call").find((h) => h.matcher?.tool === "Grep").fn;
+  const globHook = hg.hooks.get("tool.call").find((h) => h.matcher?.tool === "Glob").fn;
+
+  let nextCalled = false;
+  const envDeny = await readHook(hg.$, { tool: "Read", file_path: "/workspace/.env" }, async () => {
+    nextCalled = true;
+    return { result: "LEAK" };
+  });
+  assert.equal(nextCalled, false);
+  assert.ok(typeof envDeny.deny === "string" && envDeny.deny.includes("ucc-secret-guard: blocked Read"));
+
+  const extraDeny = await readHook(hg.$, { tool: "Read", file_path: "/workspace/secrets.yaml" }, async () => ({ result: "LEAK" }));
+  assert.ok(typeof extraDeny.deny === "string" && extraDeny.deny.includes("UCC_SECRET_GUARD_EXTRA"));
+
+  const allowRes = await readHook(hg.$, { tool: "Read", file_path: "/workspace/.env.local" }, async () => ({ result: "ALLOWED" }));
+  assert.equal(allowRes.result, "ALLOWED");
+
+  const exRes = await readHook(hg.$, { tool: "Read", file_path: "/workspace/.env.example" }, async () => ({ result: "TEMPLATE_OK" }));
+  assert.equal(exRes.result, "TEMPLATE_OK");
+
+  const grepDeny = await grepHook(hg.$, { tool: "Grep", path: "/workspace/.env" }, async () => ({ result: "LEAK" }));
+  assert.ok(typeof grepDeny.deny === "string" && grepDeny.deny.includes("blocked Grep"));
+
+  const globDirDeny = await globHook(hg.$, { tool: "Glob", path: "/home/dev/.ssh" }, async () => ({ result: "LEAK" }));
+  assert.ok(typeof globDirDeny.deny === "string" && globDirDeny.deny.includes("blocked Glob"));
+
+  const globWorkOk = await globHook(hg.$, { tool: "Glob", path: "/workspace" }, async () => ({ result: "OK" }));
+  assert.equal(globWorkOk.result, "OK");
+
+  // Disable switch turns guard off completely
+  const hOff = makeMockHarness({ UCC_DISABLE_SECRET_GUARD: "1" });
+  registerSecretGuard(hOff.on);
+  const readOff = hOff.hooks.get("tool.call").find((h) => h.matcher?.tool === "Read").fn;
+  const offRes = await readOff(hOff.$, { tool: "Read", file_path: "/workspace/.env" }, async () => ({ result: "BYPASSED" }));
+  assert.equal(offRes.result, "BYPASSED");
 });
 
 console.log(`\nALL ${passed} UNIT TESTS PASSED.`);

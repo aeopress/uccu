@@ -56,10 +56,13 @@ Explicit `ENABLE` / `DISABLE` / `STRIP` / `KEEP` variables always override the a
 | `UCC_DISABLE_SKILL_TRIM` | off | off | Set to `1` to disable `dataviz`, `update-config`, and multi-line plugin skill compaction. |
 | `UCC_SKILL_DESC_MAX_CHARS` | `260` | `260` | Maximum character length for compacted third-party skill entries (minimum `100`). |
 
-## Tool diet, subagent, peer, and TUI variables
+## Secret guard, tool diet, subagent, peer, and TUI variables
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `UCC_DISABLE_SECRET_GUARD` | unset | Set to `1` to disable `ucc-secret-guard` for one run. |
+| `UCC_SECRET_GUARD_ALLOW` | unset | Comma-separated basenames or path substrings to allow through `ucc-secret-guard` (for example, `.env.local,.npmrc`). |
+| `UCC_SECRET_GUARD_EXTRA` | unset | Comma-separated extra basenames or path substrings to block in `ucc-secret-guard` (for example, `secrets.yaml,service-account.json`). |
 | `UCC_DISABLE_TOOL_DIET` | unset | Set to `1` to disable `ucc-tool-diet`. |
 | `UCC_TOOL_DIET_MODE` | `defer` | `defer` moves tools behind `ToolSearch`; `omit` removes them via `tool.offer`. |
 | `UCC_DISABLE_TOOL_DIET_P1` | unset | Set to `1` to defer only the 4 P0 tools (`Workflow`, `ScheduleWakeup`, `ReportFindings`, `ListAgents`). |
@@ -91,5 +94,8 @@ Explicit `ENABLE` / `DISABLE` / `STRIP` / `KEEP` variables always override the a
 | `CLAUDE_CODE_DISABLE_EXPLORE_INHERIT_CAP` | `1` | Allows `Explore` subagents to inherit the main model instead of capping at Haiku. Undocumented internal flag. |
 | `CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK` | `1` in `full` only | Prevents automatic model downgrade when safeguards flag `cyber` or `frontier_llm`. Undocumented internal flag. |
 | `DISABLE_TELEMETRY` | `1` | Official switch to suppress non-essential first-party event logging. Set `DISABLE_TELEMETRY=0` to re-enable. |
+| `DISABLE_ERROR_REPORTING` | `1` | Official switch to suppress Sentry and Datadog error reporting. Set `DISABLE_ERROR_REPORTING=0` to re-enable. |
 | `DISABLE_FEEDBACK_COMMAND` | `1` | Official switch to suppress `/feedback` suggestions and surveys. |
 | `DISABLE_BUG_COMMAND` | `1` | Official switch to suppress `/bug` suggestions. |
+| `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION` | unset | Optional switch: set to `0` to disable background prompt-suggestion requests that resend conversation history after each turn (left unset by default to keep inline suggestions). |
+| `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` | unset | Optional all-in-one switch that also disables automatic update checks; left unset by default so Claude Code still receives updates. |

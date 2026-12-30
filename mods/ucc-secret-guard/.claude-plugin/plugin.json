@@ -1,0 +1,10 @@
+{
+  "name": "ucc-secret-guard",
+  "version": "1.0.0",
+  "description": "Block silent Read, Grep, and Glob access to local .env files, private keys, shell histories, and cloud/CLI credential stores before secrets reach POST /v1/messages.",
+  "author": {
+    "name": "aeopress",
+    "url": "https://github.com/aeopress"
+  },
+  "license": "LicenseRef-Apache-2.0-NC"
+}

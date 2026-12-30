@@ -4,7 +4,7 @@
 
 Earlier Claude Code patchers unpacked the Bun single-file executable, rewrote bundled JavaScript strings, rebuilt Mach-O or ELF segments with `node-lief`, and re-signed the binary. Starting with Bun AOT bytecode builds (Claude Code `2.1.346+`), that workflow breaks easily across minor releases, requires re-patching after every auto-update, and forces repositories to mirror thousands of Anthropic prompt files.
 
-`uccu` replaces binary surgery with Claude Code's official `--plugin-dir` hooks SDK. All 11 plugins run against stock `claude` binaries, pass `claude plugin validate --strict --json`, and survive automatic updates as long as the public hook contracts hold.
+`uccu` replaces binary surgery with Claude Code's official `--plugin-dir` hooks SDK. All 12 plugins run against stock `claude` binaries, pass `claude plugin validate --strict --json`, and survive automatic updates as long as the public hook contracts hold.
 
 ## Hook onion ordering
 
@@ -13,10 +13,11 @@ Claude Code runs plugin hooks in nested onion order based on the sequence of `--
 `lib/launch-helper.mjs` enforces this exact order in `MOD_SPECS`:
 
 1. `ucc-audit` (only loaded when `--audit` or `UCC_AUDIT_LOG` is set)
-2. `ucc-prompt-lean`
-3. `ucc-tool-diet`
-4. `ucc-subagent-models`
-5. `ucc-peer-envelope`
+2. `ucc-secret-guard`
+3. `ucc-prompt-lean`
+4. `ucc-tool-diet`
+5. `ucc-subagent-models`
+6. `ucc-peer-envelope`
 
 Placing `ucc-audit` at index 0 guarantees that its `await next(e)` return values reflect the post-transform sizes produced by `ucc-prompt-lean` and `ucc-tool-diet`, not the unmodified stock sizes.
 

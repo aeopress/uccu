@@ -12,12 +12,13 @@
 **uccu** 是一套適用於 Claude Code 的外掛套件與跨平台啟動器，不改動 `claude` 執行檔，也不寫入 `settings.json`：
 
 - 預設就能減少約 27% 的固定上下文用量（依環境不同，每次新對話省 3,800 到 12,000+ tokens），且不會讓 prompt cache 失效（`breaksPromptCache: false`）。
+- 預設會阻止 `Read`、`Grep` 與 `Glob` 在未提示的情況下讀取 `.env`、SSH 私鑰、shell 歷史紀錄與雲端／CLI 憑證，避免原文進入 `POST /v1/messages`。你透過 `Bash` 執行的腳本、`ssh` 連線，以及 `.env.example` 與 `*.pub` 都不受影響。
 - 思考時，轉圈圖示上方會以淡色文字即時捲動顯示最多 8 行思考摘要，開始輸出回覆時自動清除，不佔版面。
-- 預設減少重複出現的確認提示與誤報警告；改跑 `uccu`（等同 `ucce --full`）可進一步減少過度拒答，並停用拒答後自動降級模型。
-- 預設透過官方環境變數關閉非必要遙測與問卷，另提供 `--audit` 模式，只在本機檢視字元數、快取命中率與伺服器動態段落長度等統計資料。
+- 預設減少重複出現的確認提示與誤報警告；改跑 `uccu`（等同 `ucce --full`）可進一步減少過度拒答，並停用模型拒答後的自動降級功能。
+- 預設透過官方環境變數關閉非必要遙測、錯誤回報與問卷，另提供 `--audit` 模式，只在本機檢視字元數、快取命中率與伺服器動態段落長度等統計資料。
 - 讓 `Explore` 子代理沿用主模型，不再默默降級。使用 `ucce` 或 `uccu` 時，子代理也會自動沿用主對話的 effort 設定。
 
-外掛透過 Claude Code 官方的 `--plugin-dir` 旗標、外掛 Hooks 介面與 Marketplace 格式載入及運作。本套件已在原版 Claude Code `2.1.358` 通過實測，全部 11 個外掛均通過 `claude plugin validate --strict --json`，0 錯誤、0 警告，且 `breaksPromptCache: false`；任何時候加 `UCC_MODS_DISABLE=1` 都能單次停用所有外掛。
+外掛透過 Claude Code 官方的 `--plugin-dir` 旗標、外掛 Hooks 介面與 Marketplace 格式載入及運作。本套件已在原版 Claude Code `2.1.358` 通過實測，全部 12 個外掛均通過 `claude plugin validate --strict --json`，0 錯誤、0 警告，且 `breaksPromptCache: false`；任何時候加 `UCC_MODS_DISABLE=1` 都能單次停用所有外掛。
 
 ## 快速開始
 
@@ -47,7 +48,7 @@ uccc
 # effort 自動同步模式（同 uccc，並讓子代理自動沿用主對話的 effort 設定，預設 standard）
 ucce
 
-# 完整校準捷徑（等同 ucce --full：啟用 full 設定並停用拒答自動降級）
+# 完整校準捷徑（等同 ucce --full：啟用 full 設定並停用拒答後的自動降級功能）
 uccu
 
 # 本次在本機記錄效能並檢視報表（不記錄對話內容）
@@ -57,7 +58,7 @@ ucc-audit
 
 ### 方式二：透過 Marketplace 單獨安裝外掛
 
-若只想單獨使用某幾個外掛（例如即時思考預覽或工具延遲載入），可將此目錄加入 Claude Code 的外掛市集：
+若只想單獨使用某幾個外掛（例如即時思考預覽或工具延遲載入），可將 `aeopress/uccu` 儲存庫加入 Claude Code 的外掛市集：
 
 ```bash
 claude plugin marketplace add aeopress/uccu
@@ -73,6 +74,7 @@ claude plugin marketplace add aeopress/uccu
 
 | 外掛 | 用途 | 預設狀態 |
 |---|---|---|
+| `ucc-secret-guard` | 透過官方 `tool.call` 攔截 `Read`、`Grep` 與 `Glob` 靜默存取 `.env`、SSH 私鑰、shell 歷史與雲端／CLI 憑證檔（放行 `.env.example` 與 `*.pub`）。 | 開啟 |
 | `ucc-prompt-lean` | 壓縮 `skill_listing`、精簡 `env_info_simple` 推廣句、補回 Lean 模式 `fork` 指引，並依所選設定校準系統提示區段。 | 開啟（預設 `standard`） |
 | `ucc-tool-diet` | 將 14 個較少使用且佔用空間大的內建工具與 `mcp__claude-artifacts__*` 設為延遲載入，仍可透過 `ToolSearch` 隨時呼叫。 | 開啟 |
 | `ucc-subagent-models` | 讓 `Explore` 子代理繼承主模型、支援依子代理類型指定模型；使用 `ucce` 或 `uccu` 時，子代理也會自動沿用主對話的 effort 設定。 | 開啟（`ucce` / `uccu` 預設同步 effort） |
@@ -112,10 +114,10 @@ claude plugin marketplace add aeopress/uccu
 
 | 指令 | 說明 |
 |---|---|
-| `uccu` | 完整校準捷徑，等同 `ucce --full`（預設套用 `full` 設定、停用拒答自動降級並同步子代理 effort）；可用 `--standard` 或 `UCC_PROFILE=standard` 單次切回標準設定。 |
+| `uccu` | 完整校準捷徑，等同 `ucce --full`（預設套用 `full` 設定、停用拒答後的自動降級功能並同步子代理 effort）；可用 `--standard` 或 `UCC_PROFILE=standard` 單次切回標準設定。 |
 | `ucce` | effort 自動同步模式（預設 `standard`），與 `uccc` 相同，另讓子代理自動沿用主對話的 effort 設定。 |
 | `uccc` | 日常標準模式（預設 `standard`），保留個人、專案與本機設定檔，以及既有的 `CLAUDE_CODE_PLUGIN_DIRS`。 |
-| `ucc` | 乾淨隔離測試模式（啟用 `--safe-mode`、空白設定與空白 MCP，並過濾大部分環境變數）。 |
+| `ucc` | 隔離測試模式（啟用 `--safe-mode`，使用空白設定與空白的 MCP 設定，並過濾大部分環境變數）。 |
 | `ucc-audit [path]` | 讀取 `audit.jsonl` 並輸出上下文佔用與快取命中率報表。 |
 
 啟動器專用旗標（解析後不會轉傳給 `claude`；若要停止解析請加上 `--`）：
@@ -144,10 +146,10 @@ UCC_MODS_DISABLE=1 ucce
 
 ## 預設值與隱私原則
 
-- 啟動器不修改二進位檔案，因此無須停用自動更新，預設也不會加上 `DISABLE_AUTOUPDATER=1`。
+- 啟動器不修改二進位檔，因此無須停用自動更新，預設也不會加上 `DISABLE_AUTOUPDATER=1`。
 - 未傳入 `--audit` 且未設定 `UCC_AUDIT_LOG` 時，系統不會載入 `ucc-audit`；`ucc-max-effort` 也只在你手動執行 `/effort` 後才寫入 `max-effort.json`。
 - 保留既有的 API 與雲端認證變數。`uccu`、`ucce` 與 `uccc` 預設不動 `ANTHROPIC_API_KEY`、Bedrock、Vertex 與 Foundry 設定，僅在你加上 `--oauth` 或 `UCC_FORCE_OAUTH=1` 時才清除。
-- 啟動器預設帶入 `DISABLE_TELEMETRY=1`、`DISABLE_FEEDBACK_COMMAND=1` 與 `DISABLE_BUG_COMMAND=1`，各項皆可在單次啟動時分別覆寫（例如只想本次開啟遙測時執行 `DISABLE_TELEMETRY=0 ucce`）。
+- 啟動器預設帶入 `DISABLE_TELEMETRY=1`、`DISABLE_ERROR_REPORTING=1`、`DISABLE_FEEDBACK_COMMAND=1` 與 `DISABLE_BUG_COMMAND=1`，各項皆可在單次啟動時分別覆寫（例如只想本次開啟遙測時執行 `DISABLE_TELEMETRY=0 ucce`）。更多防外洩與進階隱私設定（含選用 `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=0` 關閉背景輸入預測）見 [docs/RISK-AND-TOS.md](docs/RISK-AND-TOS.md)。
 - 不移除 `x-cc-atis`、`x-cc-atis-current` 與 `x-anthropic-billing-header`。
 
 ## 測試與驗證
@@ -158,7 +160,7 @@ UCC_MODS_DISABLE=1 ucce
 npm test
 ```
 
-執行完整端對端驗證。腳本會檢查 Marketplace 與 11 個外掛的 `--strict` 驗證，並透過 `127.0.0.1` 本機迴路實測 `standard` 與 `full` 兩種設定；同時確認跨回合快取是否逐位元組一致、`ToolSearch` 能否依需求載入工具，以及 11 個外掛能否在 PTY 中同時運作：
+執行完整端對端驗證。腳本會以 `--strict` 驗證 Marketplace 與 12 個外掛，並透過 `127.0.0.1` 本機端實測 `standard` 與 `full` 兩種設定；同時確認跨回合快取是否逐位元組一致、`ucc-secret-guard` 能否擋下 `.env` 讀取、`ToolSearch` 能否依需求載入工具，以及 12 個外掛能否在 PTY 中同時運作：
 
 ```bash
 npm run verify

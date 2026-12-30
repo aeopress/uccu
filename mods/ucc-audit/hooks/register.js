@@ -5,7 +5,7 @@
 // outermost onion layer and records actual post-transform wire sizes, plus 2.1.356+
 // server-supplied prompt modulation lengths (brook_heron / heron_brook / willow_tern).
 
-const ENGINE_VERSION = "uccu-0.1.0";
+const ENGINE_VERSION = "uccu-0.2.0";
 const SERVER_MOD_SECTIONS = new Set(["brook_heron", "heron_brook", "willow_tern"]);
 const MAX_READ_BYTES = 3500000;
 const CAS_RETRIES = 4;
