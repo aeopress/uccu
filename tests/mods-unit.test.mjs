@@ -129,6 +129,52 @@ await test("run-claude: enforces restrained public defaults, profile gating, and
   assert.equal(full.env.UCC_AUDIT_LOG, "/mockhome/.local/share/uccu/audit.jsonl");
   assert.equal(full.env.UCC_SUBAGENT_EFFORT_SYNC, "0");
 
+  // uccu (full variant) defaults to full profile + effort sync, overridable via --standard or UCC_PROFILE=standard
+  const uccuDefault = buildExecutionSpec({
+    variant: "full",
+    rawArgs: [],
+    env: { HOME: "/mockhome", ANTHROPIC_API_KEY: "sk-test" },
+    isTTY: true,
+    homeDir: "/mockhome",
+    platform: "darwin",
+    existsFn: (p) => p.includes("/mods/") || p.includes("/plugins/"),
+  });
+  assert.equal(uccuDefault.profile, "full");
+  assert.equal(uccuDefault.env.CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK, "1");
+  assert.equal(uccuDefault.env.UCC_SUBAGENT_EFFORT_SYNC, "1");
+  assert.equal(uccuDefault.env.ANTHROPIC_API_KEY, "sk-test");
+  assert.equal(uccuDefault.env.UCC_AUDIT_LOG, undefined);
+  assert.equal(uccuDefault.plan.tuiPlugins.length, std.plan.tuiPlugins.length);
+
+  const uccuStdFlag = buildExecutionSpec({
+    variant: "full",
+    rawArgs: ["--standard"],
+    env: { HOME: "/mockhome" },
+    isTTY: false,
+    homeDir: "/mockhome",
+    platform: "darwin",
+    existsFn: (p) => p.includes("/mods/"),
+  });
+  assert.equal(uccuStdFlag.profile, "standard");
+  assert.equal(uccuStdFlag.env.CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK, undefined);
+  assert.equal(uccuStdFlag.env.UCC_SUBAGENT_EFFORT_SYNC, "1");
+
+  const uccuStdEnv = buildExecutionSpec({
+    variant: "full",
+    rawArgs: [],
+    env: { HOME: "/mockhome", UCC_PROFILE: "standard" },
+    isTTY: false,
+    homeDir: "/mockhome",
+    platform: "darwin",
+    existsFn: (p) => p.includes("/mods/"),
+  });
+  assert.equal(uccuStdEnv.profile, "standard");
+  assert.equal(uccuStdEnv.env.CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK, undefined);
+
+  const uccuHelp = buildExecutionSpec({ variant: "full", rawArgs: ["--ucc-help"], env: {} });
+  assert.equal(uccuHelp.showHelp, true);
+  assert.equal(uccuHelp.commandName, "uccu");
+
   // Windows LOCALAPPDATA resolution
   const winState = resolveStateFilePath({ LOCALAPPDATA: "C:/WinHome/dev/AppData/Local" }, "C:/WinHome/dev", "win32");
   assert.ok(winState.includes("uccu") && winState.endsWith("max-effort.json"));

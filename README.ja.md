@@ -9,14 +9,15 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | 日本語
 
-**uccu** は、実行ファイルにパッチを当てずに Claude Code を軽く、見通しよく使うためのプラグイン集とクロスプラットフォーム起動ツールです。
+**uccu** は、`claude` 本体や `settings.json` を書き換えずに使える Claude Code 向けのプラグイン集とクロスプラットフォーム起動ツールです。
 
-- 応答を待つ間、スピナーだけでなく思考要約をターミナルにリアルタイムで表示します。
-- あまり使わないツールや長いスキル説明を必要になるまで読み込みから外し、無駄なトークン消費を抑えます。
-- 調査や検索を担うサブエージェントが自動で下位設定へ落ちないよう、メインのモデルや effort に揃えます。
-- `claude` 本体や `settings.json` を書き換えず、環境変数ひとつで 1 回だけ `uccu` のプラグインをすべて無効にできます。
+- 初期設定のまま固定コンテキストを約 27% 削減でき（環境に応じて新規会話ごとに少なくて 3,800 トークン、多いと 12,000 トークン以上）、プロンプトキャッシュも維持します（`breaksPromptCache: false`）。
+- 思考中だけスピナーのすぐ上に思考の要約を最大 8 行でリアルタイム表示し、応答が始まると自動で消えます。
+- 初期設定で余計な確認や誤警告を抑えます。`uccu`（`ucce --full` と同じ）を使えば、不要な拒否や拒否後の自動ダウングレードも防げます。
+- 公式の環境変数で不要なテレメトリやアンケートを止めつつ、オプトインの `--audit` で文字数やサーバーからの挙動変更をローカル確認できます。
+- `Explore` サブエージェントがメインモデルを引き継ぎ、サブエージェントの effort もメインターンの設定に自動で揃えます。
 
-内部では Claude Code の `--plugin-dir`、Hooks API、Marketplace 形式だけを使用しています。純正の Claude Code `2.1.358` で動作確認済みで、全 11 個のプラグインが `claude plugin validate --strict --json` による検証に合格しました。いずれもエラー 0 件、警告 0 件で、`breaksPromptCache: false` でした。
+内部では Claude Code の `--plugin-dir`、Hooks API、Marketplace 形式だけを使用しています。純正の Claude Code `2.1.358` で動作確認済みで、全 11 個のプラグインが `claude plugin validate --strict --json` をエラー 0 件、警告 0 件、`breaksPromptCache: false` で通過しました。`UCC_MODS_DISABLE=1` を付ければ 1 回だけ全プラグインを無効にできます。
 
 ## クイックスタート
 
@@ -24,7 +25,7 @@
 
 ### 方法 1: フルランチャーを使う（macOS / Linux / Windows）
 
-リポジトリを取得し、`ucc`、`uccc`、`ucce`、`ucc-audit` の各コマンドをインストールします。
+リポジトリを取得し、`uccu`、`ucce`、`uccc`、`ucc`、`ucc-audit` の各コマンドをインストールします。
 
 ```bash
 git clone https://github.com/aeopress/uccu.git
@@ -43,11 +44,11 @@ npm link
 # 標準モード（コンテキスト削減、思考要約のリアルタイム表示、過剰確認の抑制）
 uccc
 
-# effort 自動同期モード（uccc に加え、サブエージェントの effort をメイン会話と自動同期します）
+# effort 自動同期モード（uccc に加え、サブエージェントの effort をメイン会話と自動同期、既定は standard）
 ucce
 
-# 1 セッションだけ full プロファイルを有効にします
-ucce --full
+# full プロファイル用ショートカット（ucce --full と同じ: full 調整と拒否時ダウングレード無効化）
+uccu
 
 # 本文は記録せず、メタデータのみを記録してレポートを表示します
 ucce --audit
@@ -74,7 +75,7 @@ claude plugin marketplace add aeopress/uccu
 |---|---|---|
 | `ucc-prompt-lean` | `skill_listing` の圧縮、`env_info_simple` の宣伝文の削除、Lean モードの `fork` 指針の補完、プロファイル別のシステムプロンプト調整を行います。 | 有効（初期プロファイルは `standard`） |
 | `ucc-tool-diet` | 使用頻度が低くサイズが大きい 14 個の組み込みツールと `mcp__claude-artifacts__*` を `ToolSearch` 経由の遅延読み込みに切り替えます。必要なときはそのまま呼び出せます。 | 有効 |
-| `ucc-subagent-models` | `Explore` サブエージェントに親モデルを継承させ、種別ごとのモデル指定と `ucce` での effort 自動同期を行います。 | 有効（`ucce` のみ effort 同期が初期設定で有効） |
+| `ucc-subagent-models` | `Explore` サブエージェントに親モデルを継承させ、種別ごとのモデル指定と `ucce` / `uccu` での effort 自動同期を行います。 | 有効（`ucce` / `uccu` で effort 同期が初期設定で有効） |
 | `ucc-peer-envelope` | 別エージェントからの通知や警告付きレポートに簡潔な出典ヘッダーを付け、強制停止の指示ではなく、検証すべき手がかりとして扱えるようにします。 | 有効 |
 | `ucc-audit` | 文字数、ツール名、キャッシュヒット率、サーバー由来の動的プロンプト長といった許可リスト項目だけをローカル JSONL に記録します。プロンプト本文、応答、ファイルパス、秘密情報は保存しません。 | 無効（`--audit` で有効化） |
 
@@ -111,9 +112,10 @@ claude plugin marketplace add aeopress/uccu
 
 | コマンド | 用途 |
 |---|---|
+| `uccu` | `ucce --full` のショートカットです。既定で `full` プロファイルを使い、拒否時の自動ダウングレード無効化とサブエージェントの effort 同期を有効にします（`--standard` や `UCC_PROFILE=standard` で 1 回だけ標準へ戻せます）。 |
+| `ucce` | `uccc` の内容（既定 `standard`）に加え、サブエージェントの effort をメイン会話と自動同期します。 |
+| `uccc` | 通常利用向けモード（既定 `standard`）です。ユーザー、プロジェクト、ローカルの各設定と `CLAUDE_CODE_PLUGIN_DIRS` を引き継ぎます。 |
 | `ucc` | 分離テスト用モードです。`--safe-mode`、空の設定、空の MCP 構成、最小限の環境変数で起動します。 |
-| `uccc` | 通常利用向けモードです。ユーザー、プロジェクト、ローカルの各設定と `CLAUDE_CODE_PLUGIN_DIRS` を引き継ぎます。 |
-| `ucce` | `uccc` の内容に加え、サブエージェントの effort をメイン会話と自動同期します。 |
 | `ucc-audit [path]` | オプトインで記録した `audit.jsonl` から集計レポートを出力します。 |
 
 ラッパー専用フラグは `claude` へ渡す前に処理されます。以降の引数をそのまま渡したい場合は `--` を挟んでください。
@@ -144,7 +146,7 @@ UCC_MODS_DISABLE=1 ucce
 
 - バイナリ改変を行わないため、自動更新は止めません。以前のパッチ型ツールと違い、初期状態では `DISABLE_AUTOUPDATER=1` を設定しません。
 - `--audit` や `UCC_AUDIT_LOG` を指定しない限り `ucc-audit` は読み込まれません。`ucc-max-effort` も `/effort` を実行したときだけ `max-effort.json` を更新します。
-- 既存の認証設定を維持します。`uccc` と `ucce` は `--oauth` または `UCC_FORCE_OAUTH=1` を付けない限り、`ANTHROPIC_API_KEY` や Bedrock、Vertex、Foundry の環境変数を消しません。
+- 既存の認証設定を維持します。`uccu`、`ucce`、`uccc` は `--oauth` または `UCC_FORCE_OAUTH=1` を付けない限り、`ANTHROPIC_API_KEY` や Bedrock、Vertex、Foundry の環境変数を消しません。
 - 初期設定で `DISABLE_TELEMETRY=1`、`DISABLE_FEEDBACK_COMMAND=1`、`DISABLE_BUG_COMMAND=1` を設定します。必要に応じて `DISABLE_TELEMETRY=0 ucce` のように上書きできます。
 - 元のヘッダーは改変しません。`x-cc-atis`、`x-cc-atis-current`、`x-anthropic-billing-header` はそのまま送信します。
 
@@ -166,7 +168,7 @@ npm run verify
 
 ## リスクと利用規約に関する注意
 
-`uccu` は Claude Code のローカルプラグイン API に加え、非公開の `CLAUDE_CODE_*` 環境変数（`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT`、`CLAUDE_CODE_BISON_CAIRN`、`CLAUDE_CODE_DISABLE_EXPLORE_INHERIT_CAP`、および `full` モードの `CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK`）を使用します。これらの変数は今後のアップデートで仕様が変わるか、機能しなくなる可能性があります。また個人向け OAuth サブスクリプションでクライアント側のシステムプロンプトを変更する場合、利用規約上のリスクが伴います。メインアカウントで `--full` を使う前に、[docs/RISK-AND-TOS.md](docs/RISK-AND-TOS.md) と [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) を確認してください。
+`uccu` は Claude Code のローカルプラグイン API に加え、非公開の `CLAUDE_CODE_*` 環境変数（`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT`、`CLAUDE_CODE_BISON_CAIRN`、`CLAUDE_CODE_DISABLE_EXPLORE_INHERIT_CAP`、および `full` モードの `CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK`）を使用します。これらの変数は今後のアップデートで仕様が変わるか、機能しなくなる可能性があります。また個人向け OAuth サブスクリプションでクライアント側のシステムプロンプトを変更する場合、利用規約上のリスクが伴います。メインアカウントで `uccu` または `--full` を使う前に、[docs/RISK-AND-TOS.md](docs/RISK-AND-TOS.md) と [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) を確認してください。
 
 ## 謝辞とライセンス
 

@@ -2,7 +2,7 @@
 
 ## Wrapper CLI flags
 
-These flags are parsed by `ucc`, `uccc`, and `ucce` before invoking `claude`. Put `--` before any argument you want passed straight to `claude` without wrapper parsing.
+These flags are parsed by `uccu`, `ucce`, `uccc`, and `ucc` before invoking `claude`. Put `--` before any argument you want passed straight to `claude` without wrapper parsing.
 
 | Flag | Effect |
 |---|---|
@@ -18,7 +18,7 @@ These flags are parsed by `ucc`, `uccc`, and `ucce` before invoking `claude`. Pu
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `UCC_PROFILE` | `standard` | Selects `standard` or `full` profile. |
+| `UCC_PROFILE` | `standard` (`full` in `uccu`) | Selects `standard` or `full` profile. |
 | `UCC_CLAUDE_BIN` | auto-detected | Explicit path to the `claude` binary. |
 | `UCC_MODS_DISABLE` | unset | Set to `1` to bypass all mods, TUI plugins, and injected effort/thinking flags. |
 | `UCC_MODS_DEBUG` | unset | Set to `1` to print resolved profile, plugin counts, and mod order to stderr. |
@@ -70,13 +70,13 @@ Explicit `ENABLE` / `DISABLE` / `STRIP` / `KEEP` variables always override the a
 | `UCC_EXPLORE_MODEL` | `inherit` | Model override for `Explore` subagents (`inherit`, model ID, or `default`). |
 | `UCC_PLAN_MODEL` / `UCC_GENERAL_MODEL` | unset | Model overrides for `Plan` and `general-purpose` subagents. |
 | `UCC_SUBAGENT_MODEL_MAP` | unset | Comma-separated `type=model` pairs (for example, `Explore=inherit,Plan=claude-opus-5-6`). |
-| `UCC_SUBAGENT_EFFORT_SYNC` | `1` in `ucce`, `0` in `uccc` | Dynamically sync subagent effort to the main turn effort. |
+| `UCC_SUBAGENT_EFFORT_SYNC` | `1` in `ucce`/`uccu`, `0` in `uccc` | Dynamically sync subagent effort to the main turn effort. |
 | `UCC_SUBAGENT_EFFORT_LEVEL` | unset | Pin subagents to a fixed effort (`low`, `medium`, `high`, `xhigh`, `max`). |
 | `UCC_DISABLE_PEER_ENVELOPE` | unset | Set to `1` to disable `ucc-peer-envelope`. |
 | `UCC_PEER_ENVELOPE_MODE` | `lean` | `lean` adds compact provenance headers; `strip-only` only removes boilerplate. |
 | `UCC_PEER_ENVELOPE_REPORTS` | unset | Set to `1` to annotate all subagent reports, not only warned or failed ones. |
-| `UCC_DISABLE_THINKING_INLINE` | `1` in `uccc`/`ucce` | Set to `0` to expand finished thinking blocks inline without `Ctrl+O`. |
-| `UCC_DISABLE_TOOL_EXPAND` | `1` in `uccc`/`ucce` | Set to `0` to expand collapsed Read/Search tool groups inline. |
+| `UCC_DISABLE_THINKING_INLINE` | `1` in `uccu`/`ucce`/`uccc` | Set to `0` to expand finished thinking blocks inline without `Ctrl+O`. |
+| `UCC_DISABLE_TOOL_EXPAND` | `1` in `uccu`/`ucce`/`uccc` | Set to `0` to expand collapsed Read/Search tool groups inline. |
 | `UCC_DISABLE_LIVE_THINKING` | unset | Set to `1` to turn off the 8-line live thinking preview. |
 | `UCC_DISABLE_CREATE_DIFF` | unset | Set to `1` to turn off colored diffs for newly created files. |
 | `UCC_DISABLE_SUBAGENT_PROMPT` | unset | Set to `1` to hide prompt previews under collapsed `Agent` calls. |

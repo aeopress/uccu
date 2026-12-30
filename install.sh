@@ -10,12 +10,12 @@ usage() {
 uccu installer (macOS / Linux)
 
 Usage:
-  ./install.sh [--prefix <dir>]     Install symlinks for ucc, uccc, ucce, ucc-audit
+  ./install.sh [--prefix <dir>]     Install symlinks for uccu, ucc, uccc, ucce, ucc-audit
   ./install.sh --uninstall [--prefix <dir>]  Remove installed symlinks
 
 Options:
   --prefix <dir>   Target bin directory (default: ~/.local/bin)
-  --uninstall      Remove ucc, uccc, ucce, and ucc-audit symlinks from prefix
+  --uninstall      Remove uccu, ucc, uccc, ucce, and ucc-audit symlinks from prefix
   -h, --help       Show this help
 
 On Windows (or any platform with npm), run: npm link
@@ -45,7 +45,7 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 
-COMMANDS=(ucc uccc ucce ucc-audit)
+COMMANDS=(uccu ucc uccc ucce ucc-audit)
 
 if [ "$ACTION" = "uninstall" ]; then
   for cmd in "${COMMANDS[@]}"; do
@@ -89,7 +89,7 @@ case ":${PATH}:" in
   *":${PREFIX}:"*) ;;
   *)
     echo ""
-    echo "Add ${PREFIX} to your PATH to run ucc / uccc / ucce directly:"
+    echo "Add ${PREFIX} to your PATH to run uccu / ucce / uccc / ucc directly:"
     echo "  export PATH=\"${PREFIX}:\$PATH\""
     ;;
 esac

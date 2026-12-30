@@ -9,14 +9,15 @@
 
 English | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-**uccu** is a plugin suite and cross-platform launcher that makes Claude Code lighter, easier to follow, and less interruptive without modifying the `claude` binary:
+**uccu** is a plugin suite and cross-platform launcher for Claude Code that leaves the `claude` binary and your `settings.json` untouched:
 
-- Watch live thinking summaries in your terminal while Claude works, instead of staring at a silent spinner.
-- Save tokens by hiding rarely used tools and bloated skill descriptions until Claude actually needs them.
-- Keep search and research subagents on your main model and effort level instead of letting them silently downgrade.
-- Leave the original `claude` executable and your `settings.json` untouched; turn every `uccu` plugin off for any run with one flag.
+- Save ~27% of fixed context overhead out of the box (3,800 to 12,000+ tokens per new chat depending on your skills and tools) without breaking the prompt cache (`breaksPromptCache: false`).
+- Stream up to 8 rolling lines of live thinking summaries above the terminal spinner while Claude thinks, then clear them automatically once the reply starts.
+- Cut down unnecessary confirmation prompts and false warnings by default; run `uccu` (or `ucce --full`) for full calibration, fewer false refusals, and no silent model downgrade after a refusal.
+- Disable non-essential client telemetry, feedback prompts, and bug nudges through official environment variables, with an opt-in `--audit` mode to inspect local sizes and server behavior overrides.
+- Keep `Explore` subagents on your main model and match subagent effort to your main turn instead of letting them silently downgrade.
 
-Under the hood, `uccu` uses Claude Code's official `--plugin-dir` flag, plugin hooks API, and Marketplace format. Verified against stock Claude Code `2.1.358`: all 11 plugins pass `claude plugin validate --strict --json` with zero errors, zero warnings, and `breaksPromptCache: false`.
+Under the hood, `uccu` uses Claude Code's official `--plugin-dir` flag, plugin hooks API, and Marketplace format. Verified against stock Claude Code `2.1.358`: all 11 plugins pass `claude plugin validate --strict --json` with zero errors, zero warnings, and `breaksPromptCache: false`, and `UCC_MODS_DISABLE=1` turns every plugin off for any single run.
 
 ## Quick start
 
@@ -24,7 +25,7 @@ Requirements: Node.js 20 or newer and an installed `claude` CLI.
 
 ### Option 1: full launcher (macOS, Linux, Windows)
 
-Clone the repository and install the `ucc`, `uccc`, `ucce`, and `ucc-audit` commands:
+Clone the repository and install the `uccu`, `ucce`, `uccc`, `ucc`, and `ucc-audit` commands:
 
 ```bash
 git clone https://github.com/aeopress/uccu.git
@@ -43,11 +44,11 @@ Launch Claude Code with your normal settings and plugins preserved:
 # Standard mode (context diet, live thinking summaries, fewer extra confirmations)
 uccc
 
-# Effort-sync mode (same as uccc, plus automatic subagent effort sync)
+# Effort-sync mode (same as uccc, plus automatic subagent effort sync, standard profile)
 ucce
 
-# Opt into full prompt calibration for one session
-ucce --full
+# Full calibration mode (shortcut for `ucce --full`: full prompt calibration + refusal-fallback disable)
+uccu
 
 # Enable local metadata logging without recording message content
 ucce --audit
@@ -74,7 +75,7 @@ Then enable any plugin from `/plugin` inside Claude Code. Note that Marketplace 
 |---|---|---|
 | `ucc-prompt-lean` | Compacts `skill_listing`, trims promotional lines in `env_info_simple`, restores the Lean `fork` subagent hint, and calibrates prompt sections by profile. | On (`standard` profile) |
 | `ucc-tool-diet` | Marks low-use, high-footprint built-in tools (14 tools in P0 and P1) and `mcp__claude-artifacts__*` as deferred behind `ToolSearch`. All deferred tools remain available on demand. | On |
-| `ucc-subagent-models` | Forces `Explore` subagents to inherit the parent model, supports per-type model routing, and syncs subagent effort to the main turn effort in `ucce`. | On (sync on in `ucce`) |
+| `ucc-subagent-models` | Forces `Explore` subagents to inherit the parent model, supports per-type model routing, and syncs subagent effort to the main turn effort in `ucce` and `uccu`. | On (sync on in `ucce` / `uccu`) |
 | `ucc-peer-envelope` | Wraps inbound peer messages and flagged subagent reports in a short provenance header so the main agent treats them as leads to verify rather than reasons to stop. | On |
 | `ucc-audit` | Logs allowlisted metadata only (character counts, tool names, cache token ratios, server modulation lengths) to a local JSONL file. Never records prompts, replies, file paths, or secrets. | Off (opt-in via `--audit`) |
 
@@ -111,9 +112,10 @@ Every rule can also be toggled individually through environment variables. See [
 
 | Command | Purpose |
 |---|---|
+| `uccu` | Full mode shortcut: identical to `ucce --full` (uses the `full` prompt profile, disables refusal fallback, and syncs subagent effort). Pass `--standard` or `UCC_PROFILE=standard` to override for one run. |
+| `ucce` | Effort-sync mode (`standard` profile by default): same as `uccc`, plus automatic subagent effort sync. |
+| `uccc` | Daily driver (`standard` profile) with your existing user, project, and local settings plus `CLAUDE_CODE_PLUGIN_DIRS`. |
 | `ucc` | Isolated test session (`--safe-mode`, empty settings and MCP config, minimal environment). |
-| `uccc` | Daily driver with your existing user, project, and local settings plus `CLAUDE_CODE_PLUGIN_DIRS`. |
-| `ucce` | Same as `uccc`, but automatically syncs subagent effort with the main turn's effort level. |
 | `ucc-audit [path]` | Prints a summary report from an opt-in `audit.jsonl` file. |
 
 Wrapper flags (parsed before passing remaining flags to `claude`; pass `--` to stop wrapper parsing):
@@ -144,7 +146,7 @@ UCC_MODS_DISABLE=1 ucce
 
 - `uccu` never modifies the `claude` executable and does not set `DISABLE_AUTOUPDATER=1` by default, so Claude Code still receives updates normally.
 - `ucc-audit` stays unloaded unless you pass `--audit` or set `UCC_AUDIT_LOG`. `ucc-max-effort` only writes `max-effort.json` after you manually run `/effort`.
-- `uccc` and `ucce` leave `ANTHROPIC_API_KEY`, Bedrock, Vertex, and Foundry environment variables intact unless you pass `--oauth` or set `UCC_FORCE_OAUTH=1`.
+- `uccu`, `ucce`, and `uccc` leave `ANTHROPIC_API_KEY`, Bedrock, Vertex, and Foundry environment variables intact unless you pass `--oauth` or set `UCC_FORCE_OAUTH=1`.
 - The launcher sets `DISABLE_TELEMETRY=1`, `DISABLE_FEEDBACK_COMMAND=1`, and `DISABLE_BUG_COMMAND=1` by default. Override any of them per session, for example `DISABLE_TELEMETRY=0 ucce`.
 - `uccu` leaves `x-cc-atis`, `x-cc-atis-current`, and `x-anthropic-billing-header` untouched.
 
@@ -166,7 +168,7 @@ It runs strict validation on the Marketplace and all 11 plugins, mocks the API o
 
 ## Risks and terms
 
-`uccu` relies on Claude Code's local plugin hooks API and several undocumented `CLAUDE_CODE_*` environment variables (`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT`, `CLAUDE_CODE_BISON_CAIRN`, `CLAUDE_CODE_DISABLE_EXPLORE_INHERIT_CAP`, and in `full` mode `CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK`). These flags can change or stop working in future Claude Code releases. Modifying client-sent prompts on consumer OAuth subscriptions may violate Anthropic's Terms of Service; Anthropic's server-side checks are undocumented and may change without notice. Read [docs/RISK-AND-TOS.md](docs/RISK-AND-TOS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before using `--full` on a primary subscription account.
+`uccu` relies on Claude Code's local plugin hooks API and several undocumented `CLAUDE_CODE_*` environment variables (`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT`, `CLAUDE_CODE_BISON_CAIRN`, `CLAUDE_CODE_DISABLE_EXPLORE_INHERIT_CAP`, and in `full` mode `CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK`). These flags can change or stop working in future Claude Code releases. Modifying client-sent prompts on consumer OAuth subscriptions may violate Anthropic's Terms of Service; Anthropic's server-side checks are undocumented and may change without notice. Read [docs/RISK-AND-TOS.md](docs/RISK-AND-TOS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before using `uccu` or `--full` on a primary subscription account.
 
 ## Credits and license
 

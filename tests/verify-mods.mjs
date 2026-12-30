@@ -392,6 +392,8 @@ print(buf.decode("utf-8", errors="replace")[-1500:])
   // Case 7: CLI --ucc-help & install.sh syntax check
   const helpOut = execFileSync(process.execPath, [join(PACKAGE_ROOT, "bin/ucce.mjs"), "--ucc-help"], { encoding: "utf8" });
   assert.ok(helpOut.includes("uccu v") && helpOut.includes("--profile standard|full"));
+  const helpUccu = execFileSync(process.execPath, [join(PACKAGE_ROOT, "bin/uccu.mjs"), "--ucc-help"], { encoding: "utf8" });
+  assert.ok(helpUccu.includes("uccu (uccu v") && helpUccu.includes("equivalent to ucce --full"));
   if (process.platform !== "win32") {
     execFileSync("bash", ["-n", join(PACKAGE_ROOT, "install.sh")], { stdio: "pipe" });
   }
@@ -399,7 +401,9 @@ print(buf.decode("utf-8", errors="replace")[-1500:])
 } finally {
   server.close();
   cleanupGeneratedTypes();
-  rmSync(TMP_ROOT, { recursive: true, force: true });
+  try {
+    rmSync(TMP_ROOT, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });
+  } catch {}
 }
 
 console.log(JSON.stringify(summary, null, 2));

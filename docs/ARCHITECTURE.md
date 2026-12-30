@@ -30,10 +30,10 @@ Prompt caching breaks if a hook alters `system[]`, `tools[]`, or `messages[1]` n
 
 ## Cross-platform launcher
 
-`bin/{ucc,uccc,ucce,ucc-audit}.mjs` are pure Node.js ESM entrypoints with zero external dependencies:
+`bin/{uccu,ucce,uccc,ucc,ucc-audit}.mjs` are pure Node.js ESM entrypoints with zero external dependencies:
 
 - `lib/launch-helper.mjs` parses `uccu` wrapper flags, resolves `XDG_DATA_HOME` / `LOCALAPPDATA` / `~/.local/share/uccu`, checks `settings.json` effort drift against `max-effort.json`, injects `--thinking-display summarized`, and assembles ordered `--plugin-dir` flags.
-- `lib/run-claude.mjs` locates the `claude` binary dynamically via `UCC_CLAUDE_BIN`, `PATH`, or common platform locations, builds the child environment according to the chosen variant (`isolated`, `standard`, `complete`) and profile (`standard`, `full`), and spawns `claude` with inherited stdio.
+- `lib/run-claude.mjs` locates the `claude` binary dynamically via `UCC_CLAUDE_BIN`, `PATH`, or common platform locations, builds the child environment according to the chosen variant (`full`, `complete`, `standard`, `isolated`) and profile (`standard`, `full`), and spawns `claude` with inherited stdio.
 - `lib/audit-summary.mjs` aggregates opt-in JSONL logs into per-tool and per-skill footprint tables ranked by overhead relative to actual call counts.
 
 Because the launcher never edits `~/.claude/settings.json` or overwrites `CLAUDE_CODE_PLUGIN_DIRS`, any existing user plugins coexist cleanly alongside `uccu`.

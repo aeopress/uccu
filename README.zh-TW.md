@@ -9,14 +9,15 @@
 
 [English](README.md) | 繁體中文 | [日本語](README.ja.md)
 
-**uccu** 是一套適用於 Claude Code 的外掛套件與跨平台啟動器，在不改動 `claude` 執行檔的前提下，讓日常使用更省 token、也更清楚它在做什麼：
+**uccu** 是一套適用於 Claude Code 的外掛套件與跨平台啟動器，不改動 `claude` 執行檔，也不寫入 `settings.json`：
 
-- 等待回覆時終端機不再只剩轉圈圖示，直接即時顯示思考摘要。
-- 省下白白吃掉的 token，把平常少用的工具與冗長技能說明先收起來，真正需要時再自動載入。
-- 讓負責搜尋與探索的子代理沿用你的主模型與 effort 設定，不再自動降級。
-- 不修改原本的 `claude` 執行檔，也不改寫 `settings.json`，單次執行可隨時用一個環境變數停用所有 `uccu` 外掛。
+- 預設就能省下約 27% 固定上下文開銷（依環境不同，每次新對話省 3,800 到 12,000+ tokens），且維持 prompt cache 不失效（`breaksPromptCache: false`）。
+- 思考時在轉圈圖示上方以淡字即時捲動最多 8 行思考摘要，開始輸出回覆時自動清除，不佔版面。
+- 預設減少反覆跳確認與誤發警告；改跑 `uccu`（等同 `ucce --full`）可進一步減少過度拒答，並停用拒答後自動降級模型。
+- 預設透過官方環境變數關閉非必要遙測與問卷，另提供選配的 `--audit` 模式只在本機檢視字數與伺服器遠端行為段落。
+- 讓 `Explore` 子代理沿用主模型，並自動同步主對話的 effort 設定，不再默默降級。
 
-底層完全透過 Claude Code 官方的 `--plugin-dir` 旗標、外掛 Hooks 介面與 Marketplace 格式運作。本套件已在原版 Claude Code `2.1.358` 通過實測，全部 11 個外掛均通過 `claude plugin validate --strict --json`，0 錯誤、0 警告，且 `breaksPromptCache: false`。
+底層完全透過 Claude Code 官方的 `--plugin-dir` 旗標、外掛 Hooks 介面與 Marketplace 格式運作。本套件已在原版 Claude Code `2.1.358` 通過實測，全部 11 個外掛均通過 `claude plugin validate --strict --json`，0 錯誤、0 警告，且 `breaksPromptCache: false`；任何時候加 `UCC_MODS_DISABLE=1` 都能單次停用所有外掛。
 
 ## 快速開始
 
@@ -24,7 +25,7 @@
 
 ### 方式一：安裝完整啟動器（支援 macOS、Linux、Windows）
 
-複製儲存庫並安裝 `ucc`、`uccc`、`ucce` 與 `ucc-audit` 指令：
+複製儲存庫並安裝 `uccu`、`ucce`、`uccc`、`ucc` 與 `ucc-audit` 指令：
 
 ```bash
 git clone https://github.com/aeopress/uccu.git
@@ -43,11 +44,11 @@ npm link
 # 標準模式（精簡上下文、即時預覽思考摘要、減少多餘確認）
 uccc
 
-# effort 自動同步模式（同 uccc，並讓子代理自動沿用主對話的 effort 設定）
+# effort 自動同步模式（同 uccc，並讓子代理自動沿用主對話的 effort 設定，預設 standard）
 ucce
 
-# 本次啟用完整提示詞校準（full 設定）
-ucce --full
+# 完整校準捷徑（等同 ucce --full：啟用 full 設定並停用拒答自動降級）
+uccu
 
 # 本次在本機記錄效能並檢視報表（不記錄對話內容）
 ucce --audit
@@ -74,7 +75,7 @@ claude plugin marketplace add aeopress/uccu
 |---|---|---|
 | `ucc-prompt-lean` | 壓縮 `skill_listing`、精簡 `env_info_simple` 推廣句、補回 Lean 模式 `fork` 指引，並依所選設定校準系統提示區段。 | 開啟（預設 `standard`） |
 | `ucc-tool-diet` | 將 14 個較少使用且佔用空間大的內建工具與 `mcp__claude-artifacts__*` 設為延遲載入，仍可透過 `ToolSearch` 隨時呼叫。 | 開啟 |
-| `ucc-subagent-models` | 讓 `Explore` 子代理繼承主模型、支援依子代理類型指定模型，並在 `ucce` 讓子代理自動沿用主對話的 effort 設定。 | 開啟（`ucce` 預設同步 effort） |
+| `ucc-subagent-models` | 讓 `Explore` 子代理繼承主模型、支援依子代理類型指定模型，並在 `ucce` 與 `uccu` 讓子代理自動沿用主對話的 effort 設定。 | 開啟（`ucce` / `uccu` 預設同步 effort） |
 | `ucc-peer-envelope` | 在跨代理訊息與含警告的子代理報告加上來源標頭，讓主代理將這些訊息視為待查證的線索，避免因此中止作業。 | 開啟 |
 | `ucc-audit` | 只記錄白名單內的字元數、工具名稱、快取命中率與伺服器動態段落長度，絕不記錄提問內容、回覆內容、檔案路徑或金鑰。 | 關閉（加 `--audit` 才啟用） |
 
@@ -111,9 +112,10 @@ claude plugin marketplace add aeopress/uccu
 
 | 指令 | 說明 |
 |---|---|
+| `uccu` | 完整校準捷徑，等同 `ucce --full`（預設套用 `full` 設定、停用拒答自動降級並同步子代理 effort）；可用 `--standard` 或 `UCC_PROFILE=standard` 單次切回標準設定。 |
+| `ucce` | effort 自動同步模式（預設 `standard`），與 `uccc` 相同，另讓子代理自動沿用主對話的 effort 設定。 |
+| `uccc` | 日常標準模式（預設 `standard`），保留個人、專案與本機設定檔，以及既有的 `CLAUDE_CODE_PLUGIN_DIRS`。 |
 | `ucc` | 乾淨隔離測試模式（啟用 `--safe-mode`、空白設定與空白 MCP，並過濾大部分環境變數）。 |
-| `uccc` | 日常標準模式，保留個人、專案與本機設定檔，以及既有的 `CLAUDE_CODE_PLUGIN_DIRS`。 |
-| `ucce` | effort 自動同步模式，與 `uccc` 相同，另讓子代理自動沿用主對話的 effort 設定。 |
 | `ucc-audit [path]` | 讀取 `audit.jsonl` 並輸出上下文佔用與快取命中率報表。 |
 
 啟動器專用旗標（解析後不會轉傳給 `claude`；若要停止解析請加上 `--`）：
@@ -144,7 +146,7 @@ UCC_MODS_DISABLE=1 ucce
 
 - 不修改二進位檔案，也不預設停用自動更新。由於不必擔心自動更新覆蓋修補內容，啟動器預設不會加上 `DISABLE_AUTOUPDATER=1`。
 - 未傳入 `--audit` 且未設定 `UCC_AUDIT_LOG` 時，系統不會載入 `ucc-audit`；`ucc-max-effort` 也只在你手動執行 `/effort` 後才寫入 `max-effort.json`。
-- 保留既有的 API 與雲端認證變數。`uccc` 與 `ucce` 預設不動 `ANTHROPIC_API_KEY`、Bedrock、Vertex 與 Foundry 設定，僅在你加上 `--oauth` 或 `UCC_FORCE_OAUTH=1` 時才清除。
+- 保留既有的 API 與雲端認證變數。`uccu`、`ucce` 與 `uccc` 預設不動 `ANTHROPIC_API_KEY`、Bedrock、Vertex 與 Foundry 設定，僅在你加上 `--oauth` 或 `UCC_FORCE_OAUTH=1` 時才清除。
 - 啟動器預設帶入 `DISABLE_TELEMETRY=1`、`DISABLE_FEEDBACK_COMMAND=1` 與 `DISABLE_BUG_COMMAND=1`，各項皆可在單次啟動時分別覆寫（例如只想本次開啟遙測時執行 `DISABLE_TELEMETRY=0 ucce`）。
 - 不移除 `x-cc-atis`、`x-cc-atis-current` 與 `x-anthropic-billing-header`。
 
@@ -166,7 +168,7 @@ npm run verify
 
 ## 風險與服務條款提醒
 
-`uccu` 使用 Claude Code 本機外掛介面與數個未公開的 `CLAUDE_CODE_*` 內部環境變數（`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT`、`CLAUDE_CODE_BISON_CAIRN`、`CLAUDE_CODE_DISABLE_EXPLORE_INHERIT_CAP`，以及 `full` 設定的 `CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK`），未來官方改版時這些旗標可能變動或失效。在消費型 OAuth 訂閱帳號上改寫客戶端系統提示，仍有可能違反服務條款，且官方並未公開伺服器端的風險控管規則。在主力帳號啟用 `--full` 前，請先閱讀 [docs/RISK-AND-TOS.md](docs/RISK-AND-TOS.md) 與 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+`uccu` 使用 Claude Code 本機外掛介面與數個未公開的 `CLAUDE_CODE_*` 內部環境變數（`CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT`、`CLAUDE_CODE_BISON_CAIRN`、`CLAUDE_CODE_DISABLE_EXPLORE_INHERIT_CAP`，以及 `full` 設定的 `CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK`），未來官方改版時這些旗標可能變動或失效。在消費型 OAuth 訂閱帳號上改寫客戶端系統提示，仍有可能違反服務條款，且官方並未公開伺服器端的風險控管規則。在主力帳號啟用 `uccu` 或 `--full` 前，請先閱讀 [docs/RISK-AND-TOS.md](docs/RISK-AND-TOS.md) 與 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 ## 致謝與授權
 
