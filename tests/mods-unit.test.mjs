@@ -51,6 +51,12 @@ function makeMockHarness(envObj = {}) {
   return { hooks, state, files, on, $ };
 }
 
+function normP(p) {
+  return String(p || "").replace(/\\/g, "/");
+}
+const isModOnly = (p) => normP(p).includes("/mods/");
+const isModOrPlugin = (p) => normP(p).includes("/mods/") || normP(p).includes("/plugins/");
+
 let passed = 0;
 async function test(name, fn) {
   await fn();
@@ -74,7 +80,7 @@ await test("launch-helper: parses wrapper flags and keeps ucc-audit opt-in & out
     cliArgs: [],
     env: { HOME: "/tmp/nohome" },
     isTTY: true,
-    existsFn: (p) => p.includes("/mods/") || p.includes("/plugins/"),
+    existsFn: isModOrPlugin,
   });
   assert.equal(planNoAudit.mods.length, MOD_SPECS.length - 1);
   assert.ok(!planNoAudit.mods.some((m) => m.endsWith("ucc-audit")));
@@ -85,7 +91,7 @@ await test("launch-helper: parses wrapper flags and keeps ucc-audit opt-in & out
     cliArgs: [],
     env: { HOME: "/tmp/nohome", UCC_AUDIT_LOG: "/tmp/a.jsonl" },
     isTTY: true,
-    existsFn: (p) => p.includes("/mods/") || p.includes("/plugins/"),
+    existsFn: isModOrPlugin,
   });
   assert.ok(planWithAudit.mods[0].endsWith("ucc-audit"));
   assert.equal(planWithAudit.mods.length, MOD_SPECS.length);
@@ -101,7 +107,7 @@ await test("run-claude: enforces restrained public defaults, profile gating, and
     isTTY: true,
     homeDir: "/mockhome",
     platform: "darwin",
-    existsFn: (p) => p.includes("/mods/") || p.includes("/plugins/"),
+    existsFn: isModOrPlugin,
   });
   assert.equal(std.profile, "standard");
   assert.equal(std.env.DISABLE_TELEMETRY, "1");
@@ -129,14 +135,14 @@ await test("run-claude: enforces restrained public defaults, profile gating, and
     isTTY: false,
     homeDir: "/mockhome",
     platform: "linux",
-    existsFn: (p) => p.includes("/mods/"),
+    existsFn: isModOnly,
   });
   assert.equal(full.profile, "full");
   assert.equal(full.env.CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK, "1");
   assert.equal(full.env.DISABLE_TELEMETRY, "0", "explicit env override must win");
   assert.equal(full.env.DISABLE_ERROR_REPORTING, "0", "explicit error reporting override must win");
   assert.equal(full.env.ANTHROPIC_API_KEY, undefined, "--oauth must strip API key");
-  assert.equal(full.env.UCC_AUDIT_LOG, "/mockhome/.local/share/uccu/audit.jsonl");
+  assert.equal(normP(full.env.UCC_AUDIT_LOG), "/mockhome/.local/share/uccu/audit.jsonl");
   assert.equal(full.env.UCC_SUBAGENT_EFFORT_SYNC, "0");
 
   // uccu (full variant) defaults to full profile + effort sync, overridable via --standard or UCC_PROFILE=standard
@@ -147,7 +153,7 @@ await test("run-claude: enforces restrained public defaults, profile gating, and
     isTTY: true,
     homeDir: "/mockhome",
     platform: "darwin",
-    existsFn: (p) => p.includes("/mods/") || p.includes("/plugins/"),
+    existsFn: isModOrPlugin,
   });
   assert.equal(uccuDefault.profile, "full");
   assert.equal(uccuDefault.env.CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK, "1");
@@ -163,7 +169,7 @@ await test("run-claude: enforces restrained public defaults, profile gating, and
     isTTY: false,
     homeDir: "/mockhome",
     platform: "darwin",
-    existsFn: (p) => p.includes("/mods/"),
+    existsFn: isModOnly,
   });
   assert.equal(uccuStdFlag.profile, "standard");
   assert.equal(uccuStdFlag.env.CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK, undefined);
@@ -176,7 +182,7 @@ await test("run-claude: enforces restrained public defaults, profile gating, and
     isTTY: false,
     homeDir: "/mockhome",
     platform: "darwin",
-    existsFn: (p) => p.includes("/mods/"),
+    existsFn: isModOnly,
   });
   assert.equal(uccuStdEnv.profile, "standard");
   assert.equal(uccuStdEnv.env.CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK, undefined);
@@ -210,9 +216,9 @@ await test("launch-helper: effort persistence and settings.json drift deactivati
     cliArgs: [],
     env: { UCC_EFFORT_STATE_FILE: statePath, CLAUDE_CONFIG_DIR: "/mock/cfg" },
     isTTY: false,
-    existsFn: (p) => files.has(p) || p.includes("/mods/"),
-    readFileFn: (p) => files.get(p),
-    writeFileFn: (p, d) => files.set(p, d),
+    existsFn: (p) => files.has(normP(p)) || isModOnly(p),
+    readFileFn: (p) => files.get(normP(p)),
+    writeFileFn: (p, d) => files.set(normP(p), d),
   });
   assert.equal(planDrift.splicedEffort, false);
   assert.equal(JSON.parse(files.get(statePath)).active, false);
