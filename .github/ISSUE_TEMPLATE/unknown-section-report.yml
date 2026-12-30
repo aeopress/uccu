@@ -1,0 +1,49 @@
+name: New Claude Code Version / Unknown Prompt Section
+description: Report a new unrecognized engine section from ucc-audit [Watch] or a Claude Code compatibility change
+title: "[watch] Unknown prompt section or version change on Claude Code <version>"
+labels: ["compatibility", "audit-watch"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form when `ucc-audit` flags an unrecognized prompt section under `[Watch]` or when a new Claude Code release changes hook behavior.
+        **Never paste private prompts, message text, file paths, or API keys.**
+  - type: input
+    id: claude-version
+    attributes:
+      label: Claude Code version
+      description: Output of `claude --version`
+      placeholder: "2.1.359 (Claude Code)"
+    validations:
+      required: true
+  - type: input
+    id: uccu-version
+    attributes:
+      label: uccu version
+      description: Output of `uccu --ucc-help` (first line)
+      placeholder: "uccu (uccu v0.2.1)"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Linux
+        - Windows
+    validations:
+      required: true
+  - type: textarea
+    id: watch-output
+    attributes:
+      label: ucc-audit [Watch] output (metadata only)
+      description: Paste only the `[Watch] Unrecognized prompt sections` block or relevant `ucc-audit` header lines.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional context
+      description: Profile (`standard` or `full`), model, and whether `UCC_STRIP_EXTRA_SECTIONS=<id>` worked if you tested it.

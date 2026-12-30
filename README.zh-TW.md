@@ -2,6 +2,7 @@
 
 # uccu
 
+[![CI](https://github.com/aeopress/uccu/actions/workflows/test.yml/badge.svg)](https://github.com/aeopress/uccu/actions/workflows/test.yml)
 [![License: Apache-2.0-NC](https://img.shields.io/badge/License-Apache--2.0--NC-red.svg)](LICENSE)
 ![Claude Code 2.1.358 verified](https://img.shields.io/badge/Claude%20Code-2.1.358%20verified-D97757.svg)
 ![Node.js >= 20](https://img.shields.io/badge/Node.js-%E2%89%A520-339933.svg)

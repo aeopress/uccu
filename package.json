@@ -1,7 +1,7 @@
 {
   "name": "uccu",
   "version": "0.2.1",
-  "description": "Zero-binary-patch official Claude Code plugin suite and cross-platform launcher (uccu, ucce, uccc, ucc, ucc-audit)",
+  "description": "Zero-binary-patch Claude Code plugin suite & launcher: cut ~27% fixed tokens, block silent .env/key reads, preview live thinking, audit hidden prompts.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "engines": {

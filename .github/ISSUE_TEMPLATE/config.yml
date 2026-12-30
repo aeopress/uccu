@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Risk, Telemetry & Hardening Checklist
+    url: https://github.com/aeopress/uccu/blob/main/docs/RISK-AND-TOS.md
+    about: Read documented boundaries, privacy checklist, and ToS notes before opening an issue.
+  - name: Flags & Environment Variables Reference
+    url: https://github.com/aeopress/uccu/blob/main/docs/FLAGS.md
+    about: Check all per-feature toggles and environment variable overrides.

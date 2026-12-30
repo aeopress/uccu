@@ -1,0 +1,26 @@
+name: Bug Report
+description: Report a bug in the uccu launcher or any of the 12 plugins
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Versions (uccu, Claude Code, Node.js, OS)
+      placeholder: "uccu v0.2.1 / Claude Code 2.1.358 / Node 22 / macOS 15"
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command and relevant env vars
+      placeholder: "e.g. uccu --audit"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce & actual vs expected behavior
+      description: Include `UCC_MODS_DEBUG=1` stderr header if relevant (redact any private paths or keys).
+    validations:
+      required: true
