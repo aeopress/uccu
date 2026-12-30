@@ -1,4 +1,4 @@
-![uccu: open-source plugin suite for Claude Code](assets/cover.png)
+![uccu: source-available plugin suite for Claude Code](assets/cover.png)
 
 # uccu
 
@@ -11,13 +11,13 @@ English | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
 **uccu** is a plugin suite and cross-platform launcher for Claude Code that leaves the `claude` binary and your `settings.json` untouched:
 
-- Save ~27% of fixed context overhead out of the box (3,800 to 12,000+ tokens per new chat depending on your skills and tools) without breaking the prompt cache (`breaksPromptCache: false`).
-- Stream up to 8 rolling lines of live thinking summaries above the terminal spinner while Claude thinks, then clear them automatically once the reply starts.
-- Cut down unnecessary confirmation prompts and false warnings by default; run `uccu` (or `ucce --full`) for full calibration, fewer false refusals, and no silent model downgrade after a refusal.
-- Disable non-essential client telemetry, feedback prompts, and bug nudges through official environment variables, with an opt-in `--audit` mode to inspect local sizes and server behavior overrides.
-- Keep `Explore` subagents on your main model and match subagent effort to your main turn instead of letting them silently downgrade.
+- Reduce fixed context overhead by ~27% out of the box (3,800 to 12,000+ tokens per new chat depending on your skills and tools) without breaking the prompt cache (`breaksPromptCache: false`).
+- Show a rolling preview of up to 8 lines of Claude's thinking summaries above the terminal spinner, and clear it automatically once the reply starts.
+- Cut down unnecessary confirmation prompts and false warnings by default. Run `uccu` (or `ucce --full`) for full prompt calibration, fewer false refusals, and no silent model downgrade after a refusal.
+- Disable non-essential client telemetry and prompts to give feedback or report bugs through official environment variables. Use the opt-in `--audit` mode to inspect character counts, cache token ratios, and server modulation lengths locally.
+- Keep `Explore` subagents on your main model. With `ucce` and `uccu`, subagents also match the main turn's effort level.
 
-Under the hood, `uccu` uses Claude Code's official `--plugin-dir` flag, plugin hooks API, and Marketplace format. Verified against stock Claude Code `2.1.358`: all 11 plugins pass `claude plugin validate --strict --json` with zero errors, zero warnings, and `breaksPromptCache: false`, and `UCC_MODS_DISABLE=1` turns every plugin off for any single run.
+`uccu` uses Claude Code's official `--plugin-dir` flag, plugin hooks API, and Marketplace format. Verified against stock Claude Code `2.1.358`: all 11 plugins pass `claude plugin validate --strict --json` with zero errors, zero warnings, and `breaksPromptCache: false`, and `UCC_MODS_DISABLE=1` turns every plugin off for any single run.
 
 ## Quick start
 
@@ -47,7 +47,7 @@ uccc
 # Effort-sync mode (same as uccc, plus automatic subagent effort sync, standard profile)
 ucce
 
-# Full calibration mode (shortcut for `ucce --full`: full prompt calibration + refusal-fallback disable)
+# Full calibration mode (shortcut for `ucce --full`: applies the full prompt profile and disables refusal fallback)
 uccu
 
 # Enable local metadata logging without recording message content
@@ -112,7 +112,7 @@ Every rule can also be toggled individually through environment variables. See [
 
 | Command | Purpose |
 |---|---|
-| `uccu` | Full mode shortcut: identical to `ucce --full` (uses the `full` prompt profile, disables refusal fallback, and syncs subagent effort). Pass `--standard` or `UCC_PROFILE=standard` to override for one run. |
+| `uccu` | Full mode shortcut: identical to `ucce --full` (uses the `full` prompt profile, disables refusal fallback, and syncs subagent effort). For a single run, use `uccu --standard` or `UCC_PROFILE=standard uccu`. |
 | `ucce` | Effort-sync mode (`standard` profile by default): same as `uccc`, plus automatic subagent effort sync. |
 | `uccc` | Daily driver (`standard` profile) with your existing user, project, and local settings plus `CLAUDE_CODE_PLUGIN_DIRS`. |
 | `ucc` | Isolated test session (`--safe-mode`, empty settings and MCP config, minimal environment). |
@@ -164,7 +164,7 @@ Run the end-to-end verification suite:
 npm run verify
 ```
 
-It runs strict validation on the Marketplace and all 11 plugins, mocks the API on `127.0.0.1` to test both `standard` and `full` profiles, checks byte-for-byte cache consistency across turns, verifies on-demand loading via `ToolSearch`, and starts all 11 plugins together in an interactive PTY. It makes zero external network requests, uses zero API quota, and does not touch `~/.claude`.
+It validates the Marketplace and all 11 plugins in strict mode, then mocks the API on `127.0.0.1` to test both `standard` and `full` profiles. It also checks byte-for-byte cache consistency across turns, verifies on-demand loading via `ToolSearch`, and starts all 11 plugins together in an interactive PTY. It makes zero external network requests, uses zero API quota, and does not touch `~/.claude`.
 
 ## Risks and terms
 

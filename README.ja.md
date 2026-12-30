@@ -1,4 +1,4 @@
-![uccu: Claude Code 向けオープンソースプラグイン集](assets/cover.png)
+![uccu: Claude Code 向けプラグイン集](assets/cover.png)
 
 # uccu
 
@@ -11,13 +11,13 @@
 
 **uccu** は、`claude` 本体や `settings.json` を書き換えずに使える Claude Code 向けのプラグイン集とクロスプラットフォーム起動ツールです。
 
-- 初期設定のまま固定コンテキストを約 27% 削減でき（環境に応じて新規会話ごとに少なくて 3,800 トークン、多いと 12,000 トークン以上）、プロンプトキャッシュも維持します（`breaksPromptCache: false`）。
-- 思考中だけスピナーのすぐ上に思考の要約を最大 8 行でリアルタイム表示し、応答が始まると自動で消えます。
-- 初期設定で余計な確認や誤警告を抑えます。`uccu`（`ucce --full` と同じ）を使えば、不要な拒否や拒否後の自動ダウングレードも防げます。
-- 公式の環境変数で不要なテレメトリやアンケートを止めつつ、オプトインの `--audit` で文字数やサーバーからの挙動変更をローカル確認できます。
-- `Explore` サブエージェントがメインモデルを引き継ぎ、サブエージェントの effort もメインターンの設定に自動で揃えます。
+- 初期設定のまま固定コンテキストを約 27% 削減します（環境に応じて新規会話 1 回あたり少なくとも 3,800 トークン、多い場合は 12,000 トークン以上）。プロンプトキャッシュも維持されます（`breaksPromptCache: false`）。
+- 思考中はスピナーのすぐ上に思考の要約を最大 8 行でリアルタイム表示します。応答が始まると自動で非表示になります。
+- 初期設定で余計な確認や誤警告を抑えます。`uccu`（`ucce --full` と同じ）を使えば、不要な拒否を抑え、拒否後の自動ダウングレードも無効にできます。
+- 公式の環境変数で不要なテレメトリやアンケート表示を無効にし、オプトインの `--audit` で文字数やサーバー側の動的プロンプトの長さなどをローカルで確認できます。
+- `Explore` サブエージェントがメインモデルを引き継ぎます。`ucce` や `uccu` を使う場合は、サブエージェントの effort もメインターンの設定に自動で揃えます。
 
-内部では Claude Code の `--plugin-dir`、Hooks API、Marketplace 形式だけを使用しています。純正の Claude Code `2.1.358` で動作確認済みで、全 11 個のプラグインが `claude plugin validate --strict --json` をエラー 0 件、警告 0 件、`breaksPromptCache: false` で通過しました。`UCC_MODS_DISABLE=1` を付ければ 1 回だけ全プラグインを無効にできます。
+内部では Claude Code の `--plugin-dir`、Hooks API、Marketplace 形式を使用しています。純正の Claude Code `2.1.358` で全 11 個のプラグインを `claude plugin validate --strict --json` で検証した結果、いずれもエラー 0 件、警告 0 件、`breaksPromptCache: false` でした。`UCC_MODS_DISABLE=1` を付ければ 1 回だけ全プラグインを無効にできます。
 
 ## クイックスタート
 
@@ -47,7 +47,7 @@ uccc
 # effort 自動同期モード（uccc に加え、サブエージェントの effort をメイン会話と自動同期、既定は standard）
 ucce
 
-# full プロファイル用ショートカット（ucce --full と同じ: full 調整と拒否時ダウングレード無効化）
+# full プロファイル用ショートカット（ucce --full と同じ: full プロファイルを適用し、拒否時の自動ダウングレードを無効化）
 uccu
 
 # 本文は記録せず、メタデータのみを記録してレポートを表示します
@@ -65,7 +65,7 @@ claude plugin marketplace add aeopress/uccu
 
 （ローカルのディレクトリ `/path/to/uccu` を指定することもできます。）
 
-登録後、Claude Code 内の `/plugin` から必要なプラグインを有効にしてください。なお Marketplace からの個別導入では起動時の環境変数設定や読み込み順序の制御は行われないため、一式をまとめて使う場合はランチャーコマンドを使用してください。
+登録後、Claude Code 内の `/plugin` から必要なプラグインを有効にしてください。なお Marketplace から個別に導入した場合は起動時の環境変数や読み込み順序を制御しないため、一式を使う場合はランチャーから起動してください。
 
 ## 含まれるプラグイン
 
@@ -73,10 +73,10 @@ claude plugin marketplace add aeopress/uccu
 
 | プラグイン | 役割 | 初期状態 |
 |---|---|---|
-| `ucc-prompt-lean` | `skill_listing` の圧縮、`env_info_simple` の宣伝文の削除、Lean モードの `fork` 指針の補完、プロファイル別のシステムプロンプト調整を行います。 | 有効（初期プロファイルは `standard`） |
+| `ucc-prompt-lean` | `skill_listing` を圧縮し、`env_info_simple` の宣伝文を削除します。あわせて Lean モードの `fork` 指針を補完し、プロファイル別にシステムプロンプトを調整します。 | 有効（初期プロファイルは `standard`） |
 | `ucc-tool-diet` | 使用頻度が低くサイズが大きい 14 個の組み込みツールと `mcp__claude-artifacts__*` を `ToolSearch` 経由の遅延読み込みに切り替えます。必要なときはそのまま呼び出せます。 | 有効 |
 | `ucc-subagent-models` | `Explore` サブエージェントに親モデルを継承させ、種別ごとのモデル指定と `ucce` / `uccu` での effort 自動同期を行います。 | 有効（`ucce` / `uccu` で effort 同期が初期設定で有効） |
-| `ucc-peer-envelope` | 別エージェントからの通知や警告付きレポートに簡潔な出典ヘッダーを付け、強制停止の指示ではなく、検証すべき手がかりとして扱えるようにします。 | 有効 |
+| `ucc-peer-envelope` | 別エージェントからの通知や警告付きレポートに簡潔な出典ヘッダーを付け、強制停止の指示ではなく検証すべき手がかりとして扱うよう促します。 | 有効 |
 | `ucc-audit` | 文字数、ツール名、キャッシュヒット率、サーバー由来の動的プロンプト長といった許可リスト項目だけをローカル JSONL に記録します。プロンプト本文、応答、ファイルパス、秘密情報は保存しません。 | 無効（`--audit` で有効化） |
 
 ### ターミナル UI プラグイン（`plugins/`）
@@ -112,8 +112,8 @@ claude plugin marketplace add aeopress/uccu
 
 | コマンド | 用途 |
 |---|---|
-| `uccu` | `ucce --full` のショートカットです。既定で `full` プロファイルを使い、拒否時の自動ダウングレード無効化とサブエージェントの effort 同期を有効にします（`--standard` や `UCC_PROFILE=standard` で 1 回だけ標準へ戻せます）。 |
-| `ucce` | `uccc` の内容（既定 `standard`）に加え、サブエージェントの effort をメイン会話と自動同期します。 |
+| `uccu` | `ucce --full` のショートカットです。既定で `full` プロファイルを使い、拒否時の自動ダウングレードを無効にし、サブエージェントの effort 同期を有効にします（`--standard` や `UCC_PROFILE=standard` で 1 回だけ標準へ戻せます）。 |
+| `ucce` | `uccc` の内容（既定 `standard`）に加え、サブエージェントの effort をメイン会話の設定に自動で揃えます。 |
 | `uccc` | 通常利用向けモード（既定 `standard`）です。ユーザー、プロジェクト、ローカルの各設定と `CLAUDE_CODE_PLUGIN_DIRS` を引き継ぎます。 |
 | `ucc` | 分離テスト用モードです。`--safe-mode`、空の設定、空の MCP 構成、最小限の環境変数で起動します。 |
 | `ucc-audit [path]` | オプトインで記録した `audit.jsonl` から集計レポートを出力します。 |

@@ -1,4 +1,4 @@
-![uccu：適用於 Claude Code 的開源外掛套件](assets/cover.png)
+![uccu：適用於 Claude Code 的外掛套件](assets/cover.png)
 
 # uccu
 
@@ -11,13 +11,13 @@
 
 **uccu** 是一套適用於 Claude Code 的外掛套件與跨平台啟動器，不改動 `claude` 執行檔，也不寫入 `settings.json`：
 
-- 預設就能省下約 27% 固定上下文開銷（依環境不同，每次新對話省 3,800 到 12,000+ tokens），且維持 prompt cache 不失效（`breaksPromptCache: false`）。
-- 思考時在轉圈圖示上方以淡字即時捲動最多 8 行思考摘要，開始輸出回覆時自動清除，不佔版面。
-- 預設減少反覆跳確認與誤發警告；改跑 `uccu`（等同 `ucce --full`）可進一步減少過度拒答，並停用拒答後自動降級模型。
-- 預設透過官方環境變數關閉非必要遙測與問卷，另提供選配的 `--audit` 模式只在本機檢視字數與伺服器遠端行為段落。
-- 讓 `Explore` 子代理沿用主模型，並自動同步主對話的 effort 設定，不再默默降級。
+- 預設就能減少約 27% 的固定上下文用量（依環境不同，每次新對話省 3,800 到 12,000+ tokens），且不會讓 prompt cache 失效（`breaksPromptCache: false`）。
+- 思考時，轉圈圖示上方會以淡色文字即時捲動顯示最多 8 行思考摘要，開始輸出回覆時自動清除，不佔版面。
+- 預設減少重複出現的確認提示與誤報警告；改跑 `uccu`（等同 `ucce --full`）可進一步減少過度拒答，並停用拒答後自動降級模型。
+- 預設透過官方環境變數關閉非必要遙測與問卷，另提供 `--audit` 模式，只在本機檢視字元數、快取命中率與伺服器動態段落長度等統計資料。
+- 讓 `Explore` 子代理沿用主模型，不再默默降級。使用 `ucce` 或 `uccu` 時，子代理也會自動沿用主對話的 effort 設定。
 
-底層完全透過 Claude Code 官方的 `--plugin-dir` 旗標、外掛 Hooks 介面與 Marketplace 格式運作。本套件已在原版 Claude Code `2.1.358` 通過實測，全部 11 個外掛均通過 `claude plugin validate --strict --json`，0 錯誤、0 警告，且 `breaksPromptCache: false`；任何時候加 `UCC_MODS_DISABLE=1` 都能單次停用所有外掛。
+外掛透過 Claude Code 官方的 `--plugin-dir` 旗標、外掛 Hooks 介面與 Marketplace 格式載入及運作。本套件已在原版 Claude Code `2.1.358` 通過實測，全部 11 個外掛均通過 `claude plugin validate --strict --json`，0 錯誤、0 警告，且 `breaksPromptCache: false`；任何時候加 `UCC_MODS_DISABLE=1` 都能單次停用所有外掛。
 
 ## 快速開始
 
@@ -75,15 +75,15 @@ claude plugin marketplace add aeopress/uccu
 |---|---|---|
 | `ucc-prompt-lean` | 壓縮 `skill_listing`、精簡 `env_info_simple` 推廣句、補回 Lean 模式 `fork` 指引，並依所選設定校準系統提示區段。 | 開啟（預設 `standard`） |
 | `ucc-tool-diet` | 將 14 個較少使用且佔用空間大的內建工具與 `mcp__claude-artifacts__*` 設為延遲載入，仍可透過 `ToolSearch` 隨時呼叫。 | 開啟 |
-| `ucc-subagent-models` | 讓 `Explore` 子代理繼承主模型、支援依子代理類型指定模型，並在 `ucce` 與 `uccu` 讓子代理自動沿用主對話的 effort 設定。 | 開啟（`ucce` / `uccu` 預設同步 effort） |
+| `ucc-subagent-models` | 讓 `Explore` 子代理繼承主模型、支援依子代理類型指定模型；使用 `ucce` 或 `uccu` 時，子代理也會自動沿用主對話的 effort 設定。 | 開啟（`ucce` / `uccu` 預設同步 effort） |
 | `ucc-peer-envelope` | 在跨代理訊息與含警告的子代理報告加上來源標頭，讓主代理將這些訊息視為待查證的線索，避免因此中止作業。 | 開啟 |
-| `ucc-audit` | 只記錄白名單內的字元數、工具名稱、快取命中率與伺服器動態段落長度，絕不記錄提問內容、回覆內容、檔案路徑或金鑰。 | 關閉（加 `--audit` 才啟用） |
+| `ucc-audit` | 只記錄白名單內的字元數、工具名稱、快取命中率與伺服器動態段落長度，絕不記錄提問內容、回覆內容、檔案路徑或金鑰。 | 關閉（加上 `--audit` 或設定 `UCC_AUDIT_LOG` 即可啟用） |
 
 ### 終端機 TUI 外掛（`plugins/`）
 
 | 外掛 | 用途 | 預設狀態 |
 |---|---|---|
-| `ucc-live-thinking` | 在終端機等待圖示上方即時滾動顯示最近 8 行思考摘要。 | TTY 下開啟 |
+| `ucc-live-thinking` | 在終端機等待圖示上方即時捲動顯示最近 8 行思考摘要。 | TTY 下開啟 |
 | `ucc-thinking-inline` | 該輪思考結束後，思考摘要仍保持展開，不用按 `Ctrl+O` 手動展開。 | 預設關閉（設 `UCC_DISABLE_THINKING_INLINE=0` 開啟） |
 | `ucc-tool-calls` | 展開原本收合的 Read 與 Search 工具群組。 | 預設關閉（設 `UCC_DISABLE_TOOL_EXPAND=0` 開啟） |
 | `ucc-create-diff` | 使用 `Write` 建立新檔案時顯示原生彩色 diff。 | TTY 下開啟 |
@@ -144,7 +144,7 @@ UCC_MODS_DISABLE=1 ucce
 
 ## 預設值與隱私原則
 
-- 不修改二進位檔案，也不預設停用自動更新。由於不必擔心自動更新覆蓋修補內容，啟動器預設不會加上 `DISABLE_AUTOUPDATER=1`。
+- 啟動器不修改二進位檔案，因此無須停用自動更新，預設也不會加上 `DISABLE_AUTOUPDATER=1`。
 - 未傳入 `--audit` 且未設定 `UCC_AUDIT_LOG` 時，系統不會載入 `ucc-audit`；`ucc-max-effort` 也只在你手動執行 `/effort` 後才寫入 `max-effort.json`。
 - 保留既有的 API 與雲端認證變數。`uccu`、`ucce` 與 `uccc` 預設不動 `ANTHROPIC_API_KEY`、Bedrock、Vertex 與 Foundry 設定，僅在你加上 `--oauth` 或 `UCC_FORCE_OAUTH=1` 時才清除。
 - 啟動器預設帶入 `DISABLE_TELEMETRY=1`、`DISABLE_FEEDBACK_COMMAND=1` 與 `DISABLE_BUG_COMMAND=1`，各項皆可在單次啟動時分別覆寫（例如只想本次開啟遙測時執行 `DISABLE_TELEMETRY=0 ucce`）。
@@ -158,7 +158,7 @@ UCC_MODS_DISABLE=1 ucce
 npm test
 ```
 
-執行完整端對端驗證，檢查 Marketplace 與 11 個外掛的 `--strict` 驗證、以 `127.0.0.1` 本機迴路實測 `standard` 與 `full` 兩種設定、確認跨回合快取逐位元組一致、驗證 `ToolSearch` 按需載入，並測試 11 個外掛在 PTY 中同時運作：
+執行完整端對端驗證。腳本會檢查 Marketplace 與 11 個外掛的 `--strict` 驗證，並透過 `127.0.0.1` 本機迴路實測 `standard` 與 `full` 兩種設定；同時確認跨回合快取是否逐位元組一致、`ToolSearch` 能否依需求載入工具，以及 11 個外掛能否在 PTY 中同時運作：
 
 ```bash
 npm run verify
@@ -179,4 +179,4 @@ npm run verify
 - [skrabe/lobotomized-claude-code](https://github.com/skrabe/lobotomized-claude-code)：精簡提示詞設計原則。
 - [BenIsLegit/tweakcc-system-prompts-unnerfed](https://github.com/BenIsLegit/tweakcc-system-prompts-unnerfed) 與 [roman01la 的 gist](https://gist.github.com/roman01la/483d1db15043018096ac3babf5688881)：早期提示詞精簡論點。
 
-本專案採 [Apache 2.0 + NO CLAUDE License](LICENSE)（[Apache-2.0-NC](https://github.com/ThomsenDrake/Apache-2.0-NC)）授權，為排除 Anthropic, PBC 的 Apache 2.0 風格原始碼公開授權，不含任何 Anthropic 執行檔或大量抽取的原廠系統提示詞。
+本專案採 [Apache 2.0 + NO CLAUDE License](LICENSE)（[Apache-2.0-NC](https://github.com/ThomsenDrake/Apache-2.0-NC)）授權；條款比照 Apache 2.0 公開原始碼，但將 Anthropic, PBC 排除在授權對象之外。本儲存庫不含任何 Anthropic 執行檔或大量擷取的原廠系統提示詞。
